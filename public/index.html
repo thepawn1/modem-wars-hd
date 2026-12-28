@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<!--
+  Copyright 2026 Daniel Lees
+  SPDX-License-Identifier: Apache-2.0
+-->
+<html lang="en" data-palette="ega" data-scanlines="on">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- TODO(security): For production static hosts, emit HTTP CSP headers pinning
+       connect-src to 'none' (for pure manual P2P) or the exact relay origin, plus
+       frame-ancestors 'none' and X-Frame-Options: DENY. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none';">
+  <meta name="referrer" content="no-referrer">
+  <title>MODEM WARS HD</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230a287a'/%3E%3Crect x='2' y='2' width='12' height='12' fill='none' stroke='%23ffbd42' stroke-width='1.5'/%3E%3Crect x='6' y='6' width='4' height='4' fill='%2355ffff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- ================================================================ -->
+    <!-- TITLE SCREEN                                                     -->
+    <!-- ================================================================ -->
+    <section id="screen-title" class="screen screen-active" aria-label="Modem Wars HD Title Screen">
+      <div class="canvas-stage">
+        <canvas id="title-canvas" aria-label="Modem Wars HD animated title illustration"></canvas>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CONSOLE OPTIONS MENU                                             -->
+    <!-- ================================================================ -->
+    <section id="screen-menu" class="screen" aria-label="Modem Wars HD Options Console" hidden>
+      <div class="cabinet">
+        <header class="cabinet-header">
+          <div class="cabinet-leds" role="toolbar" aria-label="Console switches">
+            <button id="btn-led-stats" class="led-btn led-green is-on" type="button" title="Field Manual and Stats">
+              <span class="led-lamp" aria-hidden="true"></span>
+              <span class="led-label">STATS</span>
+            </button>
+            <button id="btn-led-audio" class="led-btn led-blue is-on" type="button" title="Toggle Sound Effects">
+              <span class="led-lamp" aria-hidden="true"></span>
+              <span class="led-label">AUDIO</span>
+            </button>
+            <button id="btn-led-video" class="led-btn led-red is-on" type="button" title="Cycle Video Palette">
+              <span class="led-lamp" aria-hidden="true"></span>
+              <span class="led-label">VIDEO</span>
+            </button>
+          </div>
+          <div class="cabinet-brand">
+            <span class="brand-title">MODEM WARS HD</span>
+            <span class="brand-sub">TACTICAL LINK CONSOLE // REV 88.2</span>
+          </div>
+          <div class="cabinet-vent" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+        </header>
+
+        <div class="crt-well">
+          <div class="crt-screen">
+            <div class="crt-heading">
+              <h1>COMMAND OPTIONS</h1>
+              <p>SELECT OPERATION WITH MOUSE OR ARROWS + ENTER</p>
+            </div>
+
+            <nav id="menu-list" class="menu-list" aria-label="Main Menu">
+              <button class="menu-item is-active" type="button" data-menu-action="modem">
+                <span class="menu-index">01</span>
+                <span class="menu-text">COMPETE WITH MODEM OPPONENT</span>
+                <span class="menu-tag">P2P DIAL</span>
+              </button>
+              <button class="menu-item" type="button" data-menu-action="null-modem">
+                <span class="menu-index">02</span>
+                <span class="menu-text">NULL-MODEM LINK (2 TABS)</span>
+                <span class="menu-tag">LOCAL</span>
+              </button>
+              <button class="menu-item" type="button" data-menu-action="solo">
+                <span class="menu-index">03</span>
+                <span class="menu-text">PRACTICE WITH SOLO TRAINER</span>
+                <span class="menu-tag">OFFLINE AI</span>
+              </button>
+              <button class="menu-item" type="button" data-menu-action="watch-film">
+                <span class="menu-index">04</span>
+                <span class="menu-text">WATCH GAME FILM</span>
+                <span class="menu-tag" id="menu-film-tag">NO FILM</span>
+              </button>
+              <button class="menu-item" type="button" data-menu-action="save-film">
+                <span class="menu-index">05</span>
+                <span class="menu-text">SAVE GAME FILM</span>
+                <span class="menu-tag">.MWFILM</span>
+              </button>
+              <button class="menu-item" type="button" data-menu-action="load-film">
+                <span class="menu-index">06</span>
+                <span class="menu-text">LOAD GAME FILM</span>
+                <span class="menu-tag">IMPORT</span>
+              </button>
+              <button class="menu-item" type="button" data-menu-action="manual">
+                <span class="menu-index">07</span>
+                <span class="menu-text">FIELD MANUAL &amp; CONTROLS</span>
+                <span class="menu-tag">BRIEFING</span>
+              </button>
+            </nav>
+
+            <p id="menu-status" class="menu-status" role="status" aria-live="polite">
+              CARRIER READY. ZERO-BACKEND P2P AND SOLO TRAINER ONLINE.
+            </p>
+            <input id="film-file-input" type="file" accept=".json,.mwfilm.json" hidden>
+          </div>
+        </div>
+
+        <footer class="cabinet-footer">
+          <button id="btn-menu-bridges" class="console-chip console-chip-bridges" type="button" title="Classic (OFF): fordable rivers with no bridges. Retro Update (ON): impassable rivers with bridge chokepoints.">
+            BRIDGES: <span id="menu-bridges-val">OFF</span>
+          </button>
+          <button id="btn-menu-callsign" class="console-chip" type="button">
+            CALLSIGN: <span id="menu-callsign-val">COMMANDER</span>
+          </button>
+          <button id="btn-menu-palette" class="console-chip" type="button">
+            PAL: <span id="menu-palette-val">DOS EGA</span>
+          </button>
+          <button id="btn-menu-scanlines" class="console-chip" type="button">
+            CRT: <span id="menu-scanlines-val">ON</span>
+          </button>
+          <button id="btn-menu-sfx" class="console-chip" type="button">
+            SFX: <span id="menu-sfx-val">ON</span>
+          </button>
+          <button id="btn-menu-fullscreen" class="console-chip" type="button">
+            FULLSCREEN [F]
+          </button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- BATTLE SCREEN (3-PANE RETRO-HD CONSOLE)                          -->
+    <!-- ================================================================ -->
+    <section id="screen-battle" class="screen" aria-label="Battlefield Console" hidden>
+      <header id="battle-top" class="bezel-strip">
+        <div class="top-left">
+          <span class="top-title">MODEM WARS HD</span>
+          <span id="link-pill" class="link-pill">SOLO AI</span>
+        </div>
+
+        <div class="top-center" aria-label="Match Scoreboard">
+          <div class="score-block score-blue">
+            <span class="team-dot" aria-hidden="true"></span>
+            <span id="score-blue-name" class="score-name">COMMANDER</span>
+            <span id="score-blue-val" class="score-num">000</span>
+          </div>
+          <span class="score-sep" aria-hidden="true">:</span>
+          <div class="score-block score-red">
+            <span id="score-red-val" class="score-num">000</span>
+            <span id="score-red-name" class="score-name">TRAINER</span>
+            <span class="team-dot" aria-hidden="true"></span>
+          </div>
+          <div class="clock-block">
+            <span class="clock-label">CLICKS</span>
+            <span id="clicks-val" class="clock-num">60.0</span>
+          </div>
+          <span id="phase-badge" class="phase-badge" data-phase="setup">SETUP</span>
+        </div>
+
+        <div class="top-right">
+          <button id="btn-hud-pal" class="bezel-btn" type="button" title="Cycle Palette">PAL</button>
+          <button id="btn-hud-crt" class="bezel-btn" type="button" title="Toggle CRT Scanlines">CRT</button>
+          <button id="btn-hud-sfx" class="bezel-btn" type="button" title="Toggle Sound">SFX</button>
+          <button id="btn-hud-fs" class="bezel-btn" type="button" title="Toggle Fullscreen (F)">FS</button>
+          <button id="btn-hud-menu" class="bezel-btn bezel-btn-accent" type="button" title="Menu (Esc)">MENU</button>
+        </div>
+      </header>
+
+      <nav id="console-tabs" class="console-tabs" aria-label="ComCen Consoles">
+        <div class="console-tab-group" role="tablist" aria-label="Active Console">
+          <button id="tab-console-battle" class="console-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="console-battle">
+            F1 BATTLE
+          </button>
+          <button id="tab-console-radar" class="console-tab" type="button" role="tab" aria-selected="false" aria-controls="console-radar">
+            F2 RADAR <span id="tab-radar-flag" class="tab-flag" hidden>DMG</span>
+          </button>
+          <button id="tab-console-drone" class="console-tab" type="button" role="tab" aria-selected="false" aria-controls="console-drone">
+            F3 DRONE <span id="tab-drone-flag" class="tab-flag" hidden>LIVE</span>
+          </button>
+          <button id="tab-console-support" class="console-tab" type="button" role="tab" aria-selected="false" aria-controls="console-support">
+            F4 SUPPORT <span id="tab-support-flag" class="tab-flag" hidden>ALT</span>
+          </button>
+        </div>
+        <div class="console-meta" aria-label="Map Parameters">
+          <span id="console-map-tag" class="meta-tag">MAP:-----</span>
+          <span id="console-brg-tag" class="meta-tag">BRG:OFF</span>
+          <span id="console-rec-tag" class="meta-tag" hidden>REC:ON</span>
+        </div>
+      </nav>
+
+      <main id="battle-main">
+        <div id="console-battle" class="console-view" role="tabpanel" aria-labelledby="tab-console-battle">
+          <div id="battle-grid">
+            <div id="pane-strategic" class="pane-recess">
+              <div class="canvas-stage">
+                <canvas id="strategic-canvas" aria-label="Strategic 48 by 48 battlefield map"></canvas>
+              </div>
+            </div>
+
+            <div id="col-right">
+              <div id="pane-tactical" class="pane-recess">
+                <div class="canvas-stage">
+                  <canvas id="tactical-canvas" aria-label="Tactical 11 by 11 close-up viewport"></canvas>
+                </div>
+              </div>
+
+              <div id="pane-telemetry">
+                <div id="telemetry-wrap" class="pane-recess pane-crt">
+                  <div class="canvas-stage">
+                    <canvas id="telemetry-canvas" aria-label="Unit telemetry display"></canvas>
+                    <div id="telemetry-menu" class="telemetry-menu" role="region" aria-label="Group and Formation Options" hidden>
+                      <div id="tmenu-group" class="tmenu-view">
+                        <div class="tmenu-head">
+                          <span class="tmenu-title">GROUP OPTIONS</span>
+                          <span id="tmenu-group-name" class="tmenu-sub">GROUP: ALPHA</span>
+                        </div>
+                        <div class="tmenu-list">
+                          <button id="btn-tm-cloak" class="tmenu-btn" type="button">CLOAKING OFF</button>
+                          <button id="btn-tm-dig" class="tmenu-btn" type="button">DIG IN</button>
+                          <button id="btn-tm-blitz" class="tmenu-btn" type="button">SET BLITZ</button>
+                          <button id="btn-tm-membership" class="tmenu-btn" type="button">MEMBERSHIP</button>
+                          <button id="btn-tm-formation" class="tmenu-btn" type="button">FORMATION</button>
+                          <button id="btn-tm-direct" class="tmenu-btn" type="button">DIRECT UNIT</button>
+                          <button id="btn-tm-exit" class="tmenu-btn tmenu-btn-exit" type="button">(EXIT)</button>
+                        </div>
+                      </div>
+
+                      <div id="tmenu-formation" class="tmenu-view" hidden>
+                        <div class="tmenu-head">
+                          <span class="tmenu-title">FORMATION OPTIONS</span>
+                          <span id="tmenu-form-name" class="tmenu-sub">GROUP: ALPHA</span>
+                        </div>
+                        <div class="tmenu-list">
+                          <button id="btn-tm-sweep-left" class="tmenu-btn" type="button">SWEEP LEFT</button>
+                          <button id="btn-tm-sweep-right" class="tmenu-btn" type="button">SWEEP RIGHT</button>
+                          <button id="btn-tm-reverse" class="tmenu-btn" type="button">REVERSE</button>
+                          <button id="btn-tm-custom" class="tmenu-btn" type="button">CUSTOM</button>
+                          <button id="btn-tm-form-exit" class="tmenu-btn tmenu-btn-exit" type="button">(EXIT)</button>
+                        </div>
+                      </div>
+
+                      <div id="tmenu-custom" class="tmenu-view" hidden>
+                        <div class="tmenu-head">
+                          <span class="tmenu-title">CUSTOM FORMATION</span>
+                          <span id="tmenu-custom-hint" class="tmenu-sub">PICK UNIT / CELL</span>
+                        </div>
+                        <div id="tmenu-custom-grid" class="tmenu-custom-grid" role="grid" aria-label="Custom 7 by 5 formation editor"></div>
+                        <div class="tmenu-actions">
+                          <button id="btn-tm-custom-save" class="tmenu-btn tmenu-btn-save" type="button">SAVE</button>
+                          <button id="btn-tm-custom-cancel" class="tmenu-btn tmenu-btn-exit" type="button">CANCEL</button>
+                        </div>
+                      </div>
+
+                      <div id="tmenu-membership" class="tmenu-view" hidden>
+                        <div class="tmenu-head">
+                          <span class="tmenu-title">MEMBERSHIP</span>
+                          <span id="tmenu-mem-sub" class="tmenu-sub">UNIT</span>
+                        </div>
+                        <div class="tmenu-mem-grid">
+                          <button id="btn-tm-mem-remove" class="tmenu-btn tmenu-btn-span2" type="button">REMOVE</button>
+                          <button class="tmenu-btn tmenu-group-btn" type="button" data-group="ALPHA">ALPHA</button>
+                          <button class="tmenu-btn tmenu-group-btn" type="button" data-group="BAKER">BAKER</button>
+                          <button class="tmenu-btn tmenu-group-btn" type="button" data-group="CHARLIE">CHARLIE</button>
+                          <button class="tmenu-btn tmenu-group-btn" type="button" data-group="DELTA">DELTA</button>
+                          <button class="tmenu-btn tmenu-group-btn" type="button" data-group="EASY">EASY</button>
+                          <button class="tmenu-btn tmenu-group-btn" type="button" data-group="FOX">FOX</button>
+                          <button id="btn-tm-mem-exit" class="tmenu-btn tmenu-btn-exit tmenu-btn-span2" type="button">(EXIT)</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="command-bar" class="command-bar" aria-label="Unit Orders">
+                  <div id="cmd-row-setup" class="cmd-row">
+                    <button id="btn-ready" class="cmd-btn cmd-btn-ready" type="button">READY [F1]</button>
+                    <button id="btn-setup-grp" class="cmd-btn" type="button" title="Group Options (G)">GRP [G]</button>
+                    <button id="btn-setup-hq" class="cmd-btn" type="button" title="Center and select ComCen (C)">HQ [C]</button>
+                    <span id="setup-status-label" class="setup-hint">RIGHT-CLICK MOVE</span>
+                  </div>
+
+                  <div id="cmd-row-play" class="cmd-row" hidden>
+                    <button id="btn-cmd-hold" class="cmd-btn" type="button" title="Hold position (H)">HOLD [H]</button>
+                    <button id="btn-cmd-move" class="cmd-btn" type="button" title="Set destination (D)">MOVE [D]</button>
+                    <button id="btn-cmd-attack" class="cmd-btn cmd-btn-danger" type="button" title="Attack target or area (A)">ATK [A]</button>
+                    <button id="btn-cmd-grp" class="cmd-btn cmd-btn-grp" type="button" title="Group Options (G)">GRP [G]</button>
+                    <button id="btn-cmd-rad" class="cmd-btn cmd-btn-warn" type="button" title="Open Radar Console (F2 or M)">RAD [F2]</button>
+                    <button id="btn-cmd-drn" class="cmd-btn cmd-btn-ok" type="button" title="Open Drone Console (F3 or X)">DRN [F3]</button>
+                    <button id="btn-cmd-hq" class="cmd-btn" type="button" title="Center and select ComCen (C)">HQ [C]</button>
+                  </div>
+
+                  <div id="cmd-row-replay" class="cmd-row" hidden>
+                    <button id="btn-replay-toggle" class="cmd-btn cmd-btn-accent" type="button">PAUSE</button>
+                    <button id="btn-replay-speed" class="cmd-btn" type="button">1X</button>
+                    <input id="replay-scrubber" class="replay-scrubber" type="range" min="0" max="1000" value="0" aria-label="Game film timeline">
+                    <button id="btn-replay-persp" class="cmd-btn" type="button">ALL</button>
+                    <button id="btn-replay-exit" class="cmd-btn cmd-btn-danger" type="button">EXIT</button>
+                  </div>
+
+                  <div id="cmd-row-groups" class="cmd-row cmd-row-groups">
+                    <div class="group-chips" role="group" aria-label="Unit Groups">
+                      <button class="group-chip" type="button" data-group="ALPHA" title="ALPHA (1, Shift+1 assign)">A</button>
+                      <button class="group-chip" type="button" data-group="BAKER" title="BAKER (2, Shift+2 assign)">B</button>
+                      <button class="group-chip" type="button" data-group="CHARLIE" title="CHARLIE (3, Shift+3 assign)">C</button>
+                      <button class="group-chip" type="button" data-group="DELTA" title="DELTA (4, Shift+4 assign)">D</button>
+                      <button class="group-chip" type="button" data-group="EASY" title="EASY (5, Shift+5 assign)">E</button>
+                      <button class="group-chip" type="button" data-group="FOX" title="FOX (6, Shift+6 assign)">F</button>
+                    </div>
+                    <button id="btn-select-all" class="cmd-btn cmd-btn-compact" type="button" title="Select all combat units (~)">ALL [~]</button>
+                    <span id="selection-count" class="sel-count">SEL 00</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="console-radar" class="console-view console-canvas-view" role="tabpanel" aria-labelledby="tab-console-radar" hidden>
+          <div class="pane-recess console-full-recess">
+            <div class="canvas-stage">
+              <canvas id="radar-canvas" aria-label="Radar and missile defense console"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div id="console-drone" class="console-view console-canvas-view" role="tabpanel" aria-labelledby="tab-console-drone" hidden>
+          <div class="pane-recess console-full-recess">
+            <div class="canvas-stage">
+              <canvas id="drone-canvas" aria-label="Drone pilot cockpit console"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div id="console-support" class="console-view console-support" role="tabpanel" aria-labelledby="tab-console-support" hidden>
+          <div class="support-cabinet">
+            <header class="support-header">
+              <div class="cabinet-leds" role="tablist" aria-label="Support Console Tabs">
+                <button id="sup-tab-stats" class="led-btn led-green is-on" type="button" role="tab" aria-selected="true" aria-controls="sup-view-stats">
+                  <span class="led-lamp" aria-hidden="true"></span>
+                  <span class="led-label">STATS</span>
+                </button>
+                <button id="sup-tab-repair" class="led-btn led-blue" type="button" role="tab" aria-selected="false" aria-controls="sup-view-repair">
+                  <span class="led-lamp" aria-hidden="true"></span>
+                  <span class="led-label">REPAIR</span>
+                </button>
+                <button id="sup-tab-misc" class="led-btn led-red" type="button" role="tab" aria-selected="false" aria-controls="sup-view-misc">
+                  <span class="led-lamp" aria-hidden="true"></span>
+                  <span class="led-label">MISC</span>
+                </button>
+              </div>
+              <div class="support-brand">
+                <span class="brand-title">SUPPORT CONSOLE</span>
+                <span class="brand-sub">COMCEN DIAGNOSTICS &amp; CONTROL</span>
+              </div>
+              <div class="support-head-right">
+                <button id="btn-sup-resume-top" class="bezel-btn bezel-btn-accent" type="button">BATTLE [F1]</button>
+              </div>
+            </header>
+
+            <div class="crt-well support-crt-well">
+              <div id="sup-view-stats" class="sup-crt sup-stats" role="tabpanel" aria-labelledby="sup-tab-stats">
+                <div id="sup-stats-scenario" class="sup-stats-title">STANDARD SCRIMMAGE</div>
+                <table class="stats-table" aria-label="Force strength comparison">
+                  <thead>
+                    <tr>
+                      <th scope="col" class="st-lbl"></th>
+                      <th scope="col" id="sup-stats-name-us" class="st-val st-us">COMMANDER</th>
+                      <th scope="col" id="sup-stats-name-them" class="st-val st-them">TRAINER</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td class="st-lbl">GRUNTS</td><td id="sup-stat-grunt-us" class="st-val">00</td><td id="sup-stat-grunt-them" class="st-val">00</td></tr>
+                    <tr><td class="st-lbl">RIDERS</td><td id="sup-stat-rider-us" class="st-val">00</td><td id="sup-stat-rider-them" class="st-val">00</td></tr>
+                    <tr><td class="st-lbl">BOOMERS</td><td id="sup-stat-boomer-us" class="st-val">00</td><td id="sup-stat-boomer-them" class="st-val">00</td></tr>
+                    <tr><td class="st-lbl">SPIES</td><td id="sup-stat-spy-us" class="st-val">00</td><td id="sup-stat-spy-them" class="st-val">00</td></tr>
+                    <tr class="stats-gap" aria-hidden="true"><td colspan="3"></td></tr>
+                    <tr><td class="st-lbl">DRONES</td><td id="sup-stat-drones-us" class="st-val">00</td><td id="sup-stat-drones-them" class="st-val">00</td></tr>
+                    <tr><td class="st-lbl">MISSILES</td><td id="sup-stat-missiles-us" class="st-val">00</td><td id="sup-stat-missiles-them" class="st-val">00</td></tr>
+                    <tr class="stats-gap" aria-hidden="true"><td colspan="3"></td></tr>
+                    <tr><td class="st-lbl">COMSPEED</td><td id="sup-stat-comspeed" class="st-val st-span" colspan="2">1</td></tr>
+                    <tr><td class="st-lbl">TER PTS</td><td id="sup-stat-terpts" class="st-val st-span" colspan="2">1</td></tr>
+                    <tr><td class="st-lbl">RECYCLER</td><td id="sup-stat-recycler-us" class="st-val">NONE</td><td id="sup-stat-recycler-them" class="st-val">NONE</td></tr>
+                    <tr><td class="st-lbl">MAP ID</td><td id="sup-stat-mapid" class="st-val st-span" colspan="2">-----</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div id="sup-view-repair" class="sup-crt sup-repair" role="tabpanel" aria-labelledby="sup-tab-repair" hidden>
+                <div class="repair-sidebar">
+                  <div id="repair-menu" class="repair-menu">
+                    <div class="repair-heading">REPAIR WHICH:</div>
+                    <button id="btn-rep-energy" class="rep-btn" type="button">
+                      <span>ENERGY</span><span id="rep-val-energy" class="rep-val">100%</span>
+                    </button>
+                    <button id="btn-rep-battle" class="rep-btn is-selected" type="button">
+                      <span>BATTLE</span><span id="rep-val-battle" class="rep-val">OK</span>
+                    </button>
+                    <button id="btn-rep-radar" class="rep-btn" type="button">
+                      <span>RADAR</span><span id="rep-val-radar" class="rep-val">OK</span>
+                    </button>
+                    <button id="btn-rep-drone" class="rep-btn" type="button">
+                      <span>DRONE</span><span id="rep-val-drone" class="rep-val">OK</span>
+                    </button>
+                    <button id="btn-rep-exit" class="rep-btn rep-btn-exit" type="button">
+                      <span>(EXIT)</span>
+                    </button>
+                    <p class="repair-tip">CLICK OR PRESS SPACE TO PULSE REPAIR.</p>
+                  </div>
+                  <div id="repair-stun-panel" class="repair-stun-panel" hidden>
+                    <div class="repair-heading is-stun">COMCEN STUNNED!</div>
+                    <p class="repair-stun-copy">ALL SYSTEMS LOCKED. PULSE REPAIR TO RESTORE POWER.</p>
+                    <button id="btn-rep-unstun" class="rep-unstun-btn" type="button">
+                      ATTEMPT REPAIR [SPACE]
+                    </button>
+                    <div id="rep-stun-pct" class="rep-stun-pct">RECOVERY: 0%</div>
+                  </div>
+                </div>
+                <div class="repair-stage">
+                  <div class="canvas-stage">
+                    <canvas id="repair-canvas" aria-label="ComCen repair schematic diagram"></canvas>
+                  </div>
+                </div>
+              </div>
+
+              <div id="sup-view-misc" class="sup-crt sup-misc" role="tabpanel" aria-labelledby="sup-tab-misc" hidden>
+                <div class="misc-menu">
+                  <div class="sup-stats-title">MISCELLANEOUS OPTIONS</div>
+                  <button id="btn-misc-resume" class="misc-btn" type="button">RESUME BATTLE [F1]</button>
+                  <button id="btn-misc-fog" class="misc-btn" type="button">FOG TINT: <span id="misc-fog-val">ON</span></button>
+                  <button id="btn-misc-manual" class="misc-btn" type="button">FIELD MANUAL</button>
+                  <button id="btn-misc-forfeit" class="misc-btn misc-btn-danger" type="button">FORFEIT MATCH</button>
+                  <div id="misc-forfeit-confirm" class="confirm-box" hidden>
+                    <p>CONFIRM SURRENDER? THIS ENDS THE MATCH IMMEDIATELY.</p>
+                    <div class="btn-row">
+                      <button id="btn-misc-forfeit-yes" class="action-btn action-danger" type="button">YES, FORFEIT</button>
+                      <button id="btn-misc-forfeit-no" class="action-btn" type="button">CANCEL</button>
+                    </div>
+                  </div>
+                  <button id="btn-misc-menu" class="misc-btn" type="button">RETURN TO MAIN MENU</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <footer id="ticker-bar" class="ticker-bar">
+        <div class="ticker-crt">
+          <span id="ticker-text" class="ticker-text" role="status" aria-live="polite">
+            DEPLOY FORCES BEHIND MIDLINE. PRESS F1 WHEN READY.
+          </span>
+        </div>
+        <div class="chat-wrap">
+          <input id="chat-input" class="chat-input" type="text" maxlength="120" autocomplete="off" placeholder="TRANSMIT MESSAGE..." aria-label="Comms message" hidden>
+          <button id="btn-chat-toggle" class="bezel-btn" type="button" title="Toggle Comms Chat (T)">CHAT</button>
+        </div>
+      </footer>
+    </section>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- MODAL: CONNECTION / LOBBY                                          -->
+  <!-- ================================================================== -->
+  <div id="modal-connect" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="connect-title" hidden>
+    <div class="modal-card modal-wide">
+      <header class="modal-header">
+        <h2 id="connect-title">MODEM LINK CONSOLE</h2>
+        <button id="btn-connect-close" class="bezel-btn" type="button" aria-label="Close">ESC</button>
+      </header>
+
+      <div class="modal-body">
+        <div class="connect-top">
+          <label class="field-inline" for="connect-callsign">
+            <span>CALLSIGN</span>
+            <input id="connect-callsign" class="retro-input" type="text" maxlength="16" autocomplete="off" value="COMMANDER">
+          </label>
+          <div id="connect-status" class="status-banner" data-state="idle" role="status" aria-live="polite">
+            IDLE. SELECT LINK MODE TO BEGIN.
+          </div>
+          <button id="btn-connect-reset" class="bezel-btn" type="button" hidden>CANCEL</button>
+        </div>
+
+        <div class="tab-bar" role="tablist" aria-label="Connection Method">
+          <button id="tab-connect-dial" class="tab-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-connect-dial">
+            DIAL CODE (P2P)
+          </button>
+          <button id="tab-connect-null" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-connect-null">
+            NULL-MODEM (2 TABS)
+          </button>
+          <button id="tab-connect-relay" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-connect-relay">
+            RELAY SERVER (OPTIONAL)
+          </button>
+        </div>
+
+        <!-- TAB 1: DIAL CODE (P2P) -->
+        <div id="panel-connect-dial" class="tab-panel" role="tabpanel" aria-labelledby="tab-connect-dial">
+          <p class="panel-note">
+            ZERO-BACKEND DIRECT WEBRTC. EXCHANGE ONE-TIME DIAL CODES OVER CHAT OR EMAIL.
+          </p>
+          <div class="split-grid">
+            <div class="sub-card">
+              <h3>HOST (ORIGINATE)</h3>
+              <button id="btn-dial-offer" class="action-btn action-primary" type="button">GENERATE DIAL CODE</button>
+              <label class="field-label" for="dial-offer-out">1. SEND OFFER CODE TO GUEST</label>
+              <textarea id="dial-offer-out" class="code-box" readonly rows="3" placeholder="MW1Z-... OFFER APPEARS HERE"></textarea>
+              <div class="code-meta">
+                <span id="dial-offer-ice" class="ice-readout">HOST: 0  SRFLX: 0  RELAY: 0</span>
+                <button id="btn-dial-copy-offer" class="bezel-btn" type="button">COPY OFFER</button>
+              </div>
+              <label class="field-label" for="dial-answer-in">2. PASTE GUEST ANSWER CODE</label>
+              <textarea id="dial-answer-in" class="code-box" rows="2" autocomplete="off" spellcheck="false" placeholder="PASTE MW1Z-... ANSWER"></textarea>
+              <button id="btn-dial-connect" class="action-btn" type="button">CONNECT ANSWER</button>
+            </div>
+
+            <div class="sub-card">
+              <h3>GUEST (ANSWER)</h3>
+              <label class="field-label" for="dial-offer-in">1. PASTE HOST OFFER CODE</label>
+              <textarea id="dial-offer-in" class="code-box" rows="3" autocomplete="off" spellcheck="false" placeholder="PASTE MW1Z-... OFFER"></textarea>
+              <button id="btn-dial-answer" class="action-btn action-primary" type="button">CREATE ANSWER</button>
+              <label class="field-label" for="dial-answer-out">2. SEND ANSWER CODE TO HOST</label>
+              <textarea id="dial-answer-out" class="code-box" readonly rows="3" placeholder="MW1Z-... ANSWER APPEARS HERE"></textarea>
+              <div class="code-meta">
+                <span id="dial-answer-ice" class="ice-readout">HOST: 0  SRFLX: 0  RELAY: 0</span>
+                <button id="btn-dial-copy-answer" class="bezel-btn" type="button">COPY ANSWER</button>
+              </div>
+              <p class="small-hint">AFTER COPYING, WAIT FOR HOST TO CLICK CONNECT ANSWER.</p>
+            </div>
+          </div>
+
+          <details id="nat-settings" class="nat-details">
+            <summary>NAT / STUN / TURN SETTINGS</summary>
+            <div class="nat-grid">
+              <label class="check-row">
+                <input id="opt-stun-enabled" type="checkbox" checked>
+                <span>USE PUBLIC STUN (DIRECT P2P EXPOSES YOUR PUBLIC IP ADDRESS TO YOUR PEER)</span>
+              </label>
+              <label class="field-stack">
+                <span>CUSTOM STUN URL (OPTIONAL)</span>
+                <input id="opt-custom-stun" class="retro-input" type="text" autocomplete="off" placeholder="stun:stun.l.google.com:19302">
+              </label>
+              <div class="nat-turn-row">
+                <label class="field-stack">
+                  <span>TURN URL (OPTIONAL)</span>
+                  <input id="opt-turn-url" class="retro-input" type="text" autocomplete="off" placeholder="turns:turn.example:5349">
+                </label>
+                <label class="field-stack">
+                  <span>TURN USERNAME</span>
+                  <input id="opt-turn-user" class="retro-input" type="text" autocomplete="off">
+                </label>
+                <label class="field-stack">
+                  <span>TURN CREDENTIAL</span>
+                  <input id="opt-turn-cred" class="retro-input" type="password" autocomplete="off">
+                </label>
+              </div>
+              <p class="small-hint">
+                TURN CREDENTIALS STAY IN PAGE MEMORY ONLY AND ARE NEVER SAVED TO LOCAL STORAGE.
+              </p>
+            </div>
+          </details>
+        </div>
+
+        <!-- TAB 2: NULL-MODEM (2 TABS) -->
+        <div id="panel-connect-null" class="tab-panel" role="tabpanel" aria-labelledby="tab-connect-null" hidden>
+          <p class="panel-note">
+            LINKS TWO BROWSER TABS ON THIS SAME ORIGIN VIA BROADCASTCHANNEL. NO NETWORK NEEDED.
+          </p>
+          <div class="sub-card">
+            <label class="field-stack" for="null-channel-in">
+              <span>LINK CHANNEL NAME</span>
+              <input id="null-channel-in" class="retro-input" type="text" maxlength="32" autocomplete="off" value="MW-LINK-01">
+            </label>
+            <div class="btn-row">
+              <button id="btn-null-host" class="action-btn action-primary" type="button">HOST LINK</button>
+              <button id="btn-null-join" class="action-btn" type="button">JOIN LINK</button>
+            </div>
+            <p class="small-hint">
+              OPEN A SECOND TAB TO THIS SAME PAGE, CHOOSE THE SAME CHANNEL NAME, AND CLICK JOIN LINK.
+            </p>
+          </div>
+        </div>
+
+        <!-- TAB 3: RELAY SERVER (OPTIONAL) -->
+        <div id="panel-connect-relay" class="tab-panel" role="tabpanel" aria-labelledby="tab-connect-relay" hidden>
+          <p class="panel-note">
+            OPTIONAL. UNUSED UNLESS YOU DEPLOY SERVER/SIGNALING.MJS. MATCH TRAFFIC STILL RUNS P2P OVER WEBRTC.
+          </p>
+          <div class="sub-card">
+            <label class="field-stack" for="relay-url-in">
+              <span>SIGNALING SERVER URL (HTTPS OR LOOPBACK HTTP)</span>
+              <input id="relay-url-in" class="retro-input" type="url" autocomplete="off" placeholder="http://127.0.0.1:8787">
+            </label>
+            <div class="split-grid">
+              <div class="relay-col">
+                <h3>HOST ROOM</h3>
+                <button id="btn-relay-host" class="action-btn action-primary" type="button">HOST ROOM</button>
+                <div class="room-out-row">
+                  <input id="relay-room-out" class="retro-input" type="text" readonly placeholder="ROOM CODE">
+                  <button id="btn-relay-copy-room" class="bezel-btn" type="button">COPY</button>
+                </div>
+              </div>
+              <div class="relay-col">
+                <h3>JOIN ROOM</h3>
+                <input id="relay-room-in" class="retro-input" type="text" maxlength="10" autocomplete="off" placeholder="ABCD-2345">
+                <button id="btn-relay-join" class="action-btn" type="button">JOIN ROOM</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LIVE MATCH STAGING (SHOWN ONCE CONNECTED) -->
+        <div id="connect-staging" class="staging-card" hidden>
+          <div class="staging-head">
+            <span id="lobby-role-badge" class="phase-badge">HOST (BLUE)</span>
+            <span class="staging-vs">OPPONENT: <strong id="lobby-opponent-name">CONNECTING...</strong></span>
+          </div>
+          <div class="staging-grid">
+            <label class="field-stack" for="lobby-scenario">
+              <span>SCENARIO</span>
+              <select id="lobby-scenario" class="retro-select"></select>
+            </label>
+            <label class="field-stack" for="lobby-clicks">
+              <span>MATCH LENGTH</span>
+              <select id="lobby-clicks" class="retro-select"></select>
+            </label>
+          </div>
+          <p id="lobby-scenario-desc" class="small-hint"></p>
+          <div class="config-grid-3">
+            <label class="field-stack" for="stage-comspeed">
+              <span>COMSPEED</span>
+              <select id="stage-comspeed" class="retro-select">
+                <option value="1" selected>1 (1.0X)</option>
+                <option value="2">2 (1.3X)</option>
+                <option value="3">3 (1.6X)</option>
+              </select>
+            </label>
+            <label class="field-stack" for="stage-terpts">
+              <span>TER PTS</span>
+              <select id="stage-terpts" class="retro-select">
+                <option value="1" selected>1 (1X)</option>
+                <option value="2">2 (2X)</option>
+              </select>
+            </label>
+            <label class="field-stack" for="stage-mapid">
+              <span>MAP ID</span>
+              <div class="mapid-row">
+                <input id="stage-mapid" class="retro-input mapid-input" type="text" maxlength="10" autocomplete="off" spellcheck="false" value="-----">
+                <button id="btn-stage-rand" class="bezel-btn" type="button" title="Roll new random map seed">RAND</button>
+              </div>
+            </label>
+          </div>
+          <div class="config-checks">
+            <label class="check-row" title="Classic (OFF): fordable rivers. Retro Update (ON): impassable rivers with bridge chokepoints.">
+              <input id="stage-bridges" type="checkbox">
+              <span>BRIDGES (RETRO)</span>
+            </label>
+            <label class="check-row" title="Add one rear respawning Recycler pad per side (blockable by enemy units).">
+              <input id="stage-recyclers" type="checkbox">
+              <span>RECYCLERS</span>
+            </label>
+          </div>
+          <p id="lobby-guest-note" class="small-hint" hidden>
+            WAITING FOR HOST TO FINALIZE SETTINGS AND LAUNCH BATTLEFIELD.
+          </p>
+          <div class="btn-row">
+            <button id="btn-lobby-start" class="action-btn action-primary" type="button">ENTER BATTLEFIELD</button>
+            <button id="btn-lobby-disconnect" class="action-btn action-danger" type="button">DISCONNECT</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- MODAL: SOLO TRAINER                                                -->
+  <!-- ================================================================== -->
+  <div id="modal-solo" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="solo-title" hidden>
+    <div class="modal-card">
+      <header class="modal-header">
+        <h2 id="solo-title">SOLO TRAINER SETUP</h2>
+        <button id="btn-solo-close" class="bezel-btn" type="button" aria-label="Close">ESC</button>
+      </header>
+      <div class="modal-body stack-gap">
+        <div class="split-grid">
+          <label class="field-stack" for="solo-callsign">
+            <span>CALLSIGN</span>
+            <input id="solo-callsign" class="retro-input" type="text" maxlength="16" autocomplete="off" value="COMMANDER">
+          </label>
+          <label class="field-stack" for="solo-difficulty">
+            <span>AI DIFFICULTY</span>
+            <select id="solo-difficulty" class="retro-select">
+              <option value="easy">EASY (CADET)</option>
+              <option value="medium" selected>MEDIUM (VETERAN)</option>
+              <option value="hard">HARD (COMMANDER)</option>
+            </select>
+          </label>
+        </div>
+        <div class="split-grid">
+          <label class="field-stack" for="solo-scenario">
+            <span>SCENARIO</span>
+            <select id="solo-scenario" class="retro-select"></select>
+          </label>
+          <label class="field-stack" for="solo-clicks">
+            <span>CLICKS</span>
+            <select id="solo-clicks" class="retro-select"></select>
+          </label>
+        </div>
+        <p id="solo-scenario-desc" class="small-hint"></p>
+        <div class="config-grid-3">
+          <label class="field-stack" for="solo-comspeed">
+            <span>COMSPEED</span>
+            <select id="solo-comspeed" class="retro-select">
+              <option value="1" selected>1 (1.0X)</option>
+              <option value="2">2 (1.3X)</option>
+              <option value="3">3 (1.6X)</option>
+            </select>
+          </label>
+          <label class="field-stack" for="solo-terpts">
+            <span>TER PTS</span>
+            <select id="solo-terpts" class="retro-select">
+              <option value="1" selected>1 (1X)</option>
+              <option value="2">2 (2X)</option>
+            </select>
+          </label>
+          <label class="field-stack" for="solo-mapid">
+            <span>MAP ID</span>
+            <div class="mapid-row">
+              <input id="solo-mapid" class="retro-input mapid-input" type="text" maxlength="10" autocomplete="off" spellcheck="false" value="-----">
+              <button id="btn-solo-rand" class="bezel-btn" type="button" title="Roll new random map seed">RAND</button>
+            </div>
+          </label>
+        </div>
+        <div class="config-checks">
+          <label class="check-row" title="Classic (OFF): fordable rivers. Retro Update (ON): impassable rivers with bridge chokepoints.">
+            <input id="solo-bridges" type="checkbox">
+            <span>BRIDGES (RETRO)</span>
+          </label>
+          <label class="check-row" title="Add one rear respawning Recycler pad per side (blockable by enemy units).">
+            <input id="solo-recyclers" type="checkbox">
+            <span>RECYCLERS</span>
+          </label>
+        </div>
+        <button id="btn-solo-launch" class="action-btn action-primary" type="button">LAUNCH SCRIMMAGE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- MODAL: FIELD MANUAL & STATS                                        -->
+  <!-- ================================================================== -->
+  <div id="modal-manual" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="manual-title" hidden>
+    <div class="modal-card modal-wide">
+      <header class="modal-header">
+        <h2 id="manual-title">FIELD MANUAL &amp; SERVICE STATS</h2>
+        <button id="btn-manual-close" class="bezel-btn" type="button" aria-label="Close">ESC</button>
+      </header>
+      <div id="manual-body" class="modal-body manual-body">
+        <section class="manual-section stats-strip" aria-label="Session Statistics">
+          <div class="stat-cell"><span>PLAYED</span><strong id="manual-stats-played">0</strong></div>
+          <div class="stat-cell"><span>WINS</span><strong id="manual-stats-wins">0</strong></div>
+          <div class="stat-cell"><span>LOSSES</span><strong id="manual-stats-losses">0</strong></div>
+          <div class="stat-cell"><span>GAME FILM</span><strong id="manual-stats-film">NONE</strong></div>
+        </section>
+
+        <section class="manual-section">
+          <h3>FOUR COMCEN CONSOLES (F1 - F4)</h3>
+          <ul class="manual-list">
+            <li><strong>F1 BATTLE:</strong> Strategic map, 11x11 tactical view, amber telemetry CRT, and magenta Group Options overlay.</li>
+            <li><strong>F2 RADAR:</strong> 1-bit monochrome scanner centered on your ComCen (range 18). Aim and fire anti-drone / bombardment missiles; spies and cloaked squads appear as blurry flicker. Launching reveals your ComCen for 10s.</li>
+            <li><strong>F3 DRONE:</strong> Pilot one thermal-camera UAV at a time with WASD/Arrows. Thermal vision penetrates woods and cloaking; press Space or click STRIKE to detonate an EMP blast (stuns units, stuns enemy ComCen, and damages subsystems). Launching reveals your ComCen for 10s.</li>
+            <li><strong>F4 SUPPORT:</strong> Switch between <strong>STATS</strong> (live force tally and Map ID), <strong>REPAIR</strong> (pulse repair to recover a stunned ComCen, fix damaged Battle/Radar/Drone subsystems, or restore hull energy), and <strong>MISC</strong> (Fog Tint toggle, Field Manual, Forfeit).</li>
+          </ul>
+        </section>
+
+        <section class="manual-section">
+          <h3>OBJECTIVES &amp; SCORING</h3>
+          <ul class="manual-list">
+            <li><strong>INSTANT VICTORY:</strong> Destroy the enemy ComCen (500-point knockout floor), or march your own ComCen past the enemy 75% line (touchdown).</li>
+            <li><strong>LINE POINTS (X TER PTS):</strong> Standard unit crosses 50% midline (+5). ComCen crosses midline (+40). Standard unit crosses enemy 75% line (+15).</li>
+            <li><strong>COMBAT KILLS:</strong> Grunt +4, Rider +5, Spy +6, Boomer +7.</li>
+            <li><strong>TIME LIMIT:</strong> 10 clicks equal 1 minute (40 to 300 clicks). Highest score wins at 0 clicks; the last quarter flashes a live scoreboard in the ticker.</li>
+          </ul>
+        </section>
+
+        <section class="manual-section">
+          <h3>ABLE-BAKER GROUPS, STANCES &amp; FORMATIONS</h3>
+          <ul class="manual-list">
+            <li><strong>GROUPS (1 - 6):</strong> Forces deploy in classic Able-Baker squads: ALPHA, BAKER, CHARLIE, DELTA, EASY, and FOX. Press <strong>G</strong> or click <strong>GRP</strong> to open the magenta Group Options menu.</li>
+            <li><strong>STANCES:</strong> <strong>CLOAKING</strong> hides units beyond 2.2 tiles (blind and silent until uncloaked). <strong>DIG IN</strong> reduces incoming damage to 62% and boosts resting repair (instant in Setup). <strong>BLITZ</strong> grants 1.45x speed and 1.35x damage while draining energy down to 15.</li>
+            <li><strong>FORMATIONS:</strong> Keep wedges intact on move orders, rotate with <strong>SWEEP LEFT / RIGHT</strong> or <strong>REVERSE</strong>, or arrange up to 20 units on the <strong>CUSTOM 7x5</strong> grid. Use <strong>DIRECT UNIT</strong> to steer one unit without leaving its group.</li>
+            <li><strong>RESTING REPAIR:</strong> Stationary ground units (except ComCen) slowly self-repair 5s after taking damage.</li>
+          </ul>
+        </section>
+
+        <section class="manual-section">
+          <h3>UNIT ROSTER (6 CLASSIC SCENARIOS)</h3>
+          <div class="manual-table">
+            <div class="manual-row manual-head">
+              <span>UNIT</span><span>SCR/FW</span><span>HP</span><span>ROLE &amp; NOTES</span>
+            </div>
+            <div class="manual-row">
+              <span>GRUNT</span><span>18/28</span><span>100</span><span>Pulse cannon walker. Balanced frontline infantry in wedge formations.</span>
+            </div>
+            <div class="manual-row">
+              <span>RIDER</span><span>8/12</span><span>75</span><span>Fast spider-walker cavalry with rapid bolter for flanking raids.</span>
+            </div>
+            <div class="manual-row">
+              <span>BOOMER</span><span>4/6</span><span>80</span><span>Long-range siege mortar (range 12, min 2.8). Reduced damage vs Boomers.</span>
+            </div>
+            <div class="manual-row">
+              <span>SPY</span><span>2/3</span><span>100</span><span>Unarmed deep recon (vision 14). Only spotted by enemy Spies or adjacent units.</span>
+            </div>
+            <div class="manual-row">
+              <span>COMCEN</span><span>1/1</span><span>100*</span><span>Armored mobile HQ (*0.42x dmg taken). Houses 10-20 Missiles and 3-5 Drones.</span>
+            </div>
+            <div class="manual-row">
+              <span>DRONE</span><span>4/5</span><span>20</span><span>Manual UAV (100 fuel). Overhead thermal camera plus EMP strike.</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="manual-section">
+          <h3>TERRAIN &amp; MATCH OPTIONS</h3>
+          <ul class="manual-list">
+            <li><strong>BRIDGES TOGGLE:</strong> Classic default <strong>OFF</strong> makes rivers fordable (0.4x speed, +15% damage taken) with no bridges. Retro Update <strong>ON</strong> makes rivers impassable off-bridge, adding 3 or 4 bridge chokepoints (+10% damage taken).</li>
+            <li><strong>RECYCLERS (OPTIONAL):</strong> Adds one rear respawn pad per side that rebuilds destroyed ground units every 20s unless an enemy sits within 1.5 tiles.</li>
+            <li><strong>WOODS &amp; HILLS:</strong> Woods give 0.65x speed and 25% cover. Hills grant +15% range and damage per tier downhill (max +30%); Hill 2 crests block lower line of sight.</li>
+            <li><strong>COMSPEED / MAP ID:</strong> ComSpeed scales movement tempo (1 to 3). Share the 5-character Map ID to replay the exact symmetric map seed.</li>
+          </ul>
+        </section>
+
+        <section class="manual-section">
+          <h3>CONTROLS</h3>
+          <div class="controls-grid">
+            <div><strong>F1 / F2 / F3 / F4</strong><span>Battle (Ready in Setup) / Radar / Drone / Support</span></div>
+            <div><strong>LEFT CLICK / DRAG</strong><span>Select unit(s), box-select, or jump camera</span></div>
+            <div><strong>RIGHT CLICK</strong><span>Setup place / Move / Attack target</span></div>
+            <div><strong>SHIFT + RIGHT CLICK</strong><span>Attack-move formation</span></div>
+            <div><strong>WASD / ARROWS</strong><span>Pan map / Aim radar / Steer drone / Pick repair</span></div>
+            <div><strong>1 - 6 / SHIFT+1-6</strong><span>Select / assign ALPHA-FOX (2x center)</span></div>
+            <div><strong>G / H / D / A / R</strong><span>Group menu / Hold / Move / Attack / Retreat</span></div>
+            <div><strong>M / X</strong><span>Open Radar / Open Drone (or Strike airborne)</span></div>
+            <div><strong>~ / TAB / C</strong><span>Select all combat / cycle units / center ComCen</span></div>
+            <div><strong>SPACE / ENTER</strong><span>Fire radar / Drone launch-strike / Repair pulse</span></div>
+            <div><strong>T / F / ESC</strong><span>Chat (2P) / Fullscreen / Back or Pause Menu</span></div>
+          </div>
+        </section>
+
+        <section class="manual-section">
+          <h3>P2P NAT &amp; PRIVACY NOTES</h3>
+          <p class="small-hint">
+            Both players always fight from the bottom toward the top as Blue (the Guest view rotates 180 degrees). Direct WebRTC connects browser-to-browser with DTLS encryption and no game server; enabling STUN exposes your public IP address to your peer. Strict corporate firewalls or symmetric NATs may require a TURN server.
+          </p>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- MODAL: PAUSE / IN-GAME MENU                                        -->
+  <!-- ================================================================== -->
+  <div id="modal-pause" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+    <div class="modal-card modal-narrow">
+      <header class="modal-header">
+        <h2 id="pause-title">COMMAND MENU</h2>
+      </header>
+      <div class="modal-body stack-gap">
+        <button id="btn-pause-resume" class="action-btn action-primary" type="button">RESUME</button>
+        <button id="btn-pause-manual" class="action-btn" type="button">FIELD MANUAL</button>
+        <button id="btn-pause-forfeit" class="action-btn action-danger" type="button">FORFEIT MATCH</button>
+        <div id="pause-forfeit-confirm" class="confirm-box" hidden>
+          <p>CONFIRM SURRENDER? THIS ENDS THE MATCH IMMEDIATELY.</p>
+          <div class="btn-row">
+            <button id="btn-pause-forfeit-yes" class="action-btn action-danger" type="button">YES, FORFEIT</button>
+            <button id="btn-pause-forfeit-no" class="action-btn" type="button">CANCEL</button>
+          </div>
+        </div>
+        <button id="btn-pause-menu" class="action-btn" type="button">RETURN TO MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- MODAL: POST-MATCH / GAME OVER                                      -->
+  <!-- ================================================================== -->
+  <div id="modal-gameover" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="gameover-title" hidden>
+    <div class="modal-card modal-narrow">
+      <header class="modal-header">
+        <h2 id="gameover-title">VICTORY</h2>
+      </header>
+      <div class="modal-body stack-gap">
+        <p id="gameover-reason" class="gameover-reason">ENEMY COMCEN DESTROYED</p>
+        <div class="gameover-scores">
+          <div class="go-row go-blue">
+            <span id="gameover-blue-name">COMMANDER</span>
+            <strong id="gameover-blue-score">000</strong>
+          </div>
+          <div class="go-row go-red">
+            <span id="gameover-red-name">TRAINER</span>
+            <strong id="gameover-red-score">000</strong>
+          </div>
+        </div>
+        <p id="gameover-rematch-status" class="small-hint" role="status" aria-live="polite"></p>
+        <button id="btn-gameover-watch" class="action-btn" type="button">WATCH GAME FILM</button>
+        <button id="btn-gameover-save" class="action-btn" type="button">SAVE GAME FILM</button>
+        <button id="btn-gameover-rematch" class="action-btn action-primary" type="button">REMATCH</button>
+        <button id="btn-gameover-menu" class="action-btn" type="button">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="scanline-overlay" aria-hidden="true"></div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
