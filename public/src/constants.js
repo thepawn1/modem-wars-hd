@@ -13,8 +13,11 @@ export const SNAPSHOT_INTERVAL_TICKS = 2; // 10 Hz over remote links
 export const FILM_INTERVAL_TICKS = 5; // 4 Hz replay keyframes
 
 export const SECONDS_PER_CLICK = 6; // Original Modem Wars: 10 clicks = 1 minute
-export const DEFAULT_CLICKS = 60;
-export const ALLOWED_CLICKS = Object.freeze([40, 60, 100, 180, 300]); // 4m, 6m, 10m, 18m, 30m
+// Classic scenario match lengths: 31, 63, 127, and 254 clicks.
+export const DEFAULT_CLICKS = 63;
+export const ALLOWED_CLICKS = Object.freeze([31, 63, 127, 254]); // ~3.1m, 6.3m, 12.7m, 25.4m
+// Earlier match lengths, still accepted when loading older configs and Game Films.
+export const LEGACY_CLICKS = Object.freeze([40, 60, 100, 180, 300]);
 export const ALLOWED_COMSPEED = Object.freeze([1, 2, 3]);
 export const ALLOWED_TERPTS = Object.freeze([1, 2]);
 export const COMSPEED_MULT = Object.freeze({ 1: 1.0, 2: 1.28, 3: 1.55 });
@@ -73,71 +76,123 @@ export const GROUP_FROM_SHORT = Object.freeze({
   F: 'FOX',
 });
 
-// Six classic scenarios matching the original Modem Wars menu (including 50-unit Full War).
+// Per-side scenario spec. terPts is a 0/1 multiplier on yard-line scoring (0 = that side never
+// earns territory points); recycler marks which side owns a Recycler pad when RECYCLERS is ON.
+function sideSpec(counts, drones, missiles, terPts = 1, recycler = false) {
+  return Object.freeze({
+    counts: Object.freeze({ grunt: 0, rider: 0, boomer: 0, spy: 0, comcen: 1, ...counts }),
+    drones,
+    missiles,
+    terPts,
+    recycler,
+  });
+}
+
+function scenarioSpec(base, sideA, sideB = sideA) {
+  const sides = Object.freeze([sideA, sideB]);
+  return Object.freeze({
+    ...base,
+    // Top-level counts/drones/missiles mirror Team 0 (side A) for symmetric UI readouts.
+    counts: sideA.counts,
+    drones: sideA.drones,
+    missiles: sideA.missiles,
+    asymmetric: sideA !== sideB,
+    recyclersDefault: sideA.recycler || sideB.recycler,
+    sides,
+  });
+}
+
+// Seven classic scenarios with the original rosters and per-side settings.
+// Team 0 maps to the original side A (unit slots 0-49), Team 1 to side B.
 export const SCENARIOS = Object.freeze({
-  scrimmage: Object.freeze({
-    id: 'scrimmage',
-    name: 'STANDARD SCRIMMAGE',
-    shortName: 'SCRIMMAGE',
-    description: 'Balanced mid-size combined-arms clash with mixed hills, woods, and central stream.',
-    defaultClicks: 60,
-    counts: Object.freeze({ grunt: 18, rider: 8, boomer: 4, spy: 2, comcen: 1 }),
-    drones: 4,
-    missiles: 12,
-  }),
-  qb_sneak: Object.freeze({
-    id: 'qb_sneak',
-    name: 'QB SNEAK',
-    shortName: 'QB SNEAK',
-    description: 'Dense woodland lanes and nimble escort squads built for stealth ComCen runs.',
-    defaultClicks: 60,
-    counts: Object.freeze({ grunt: 10, rider: 8, boomer: 2, spy: 3, comcen: 1 }),
-    drones: 5,
-    missiles: 10,
-  }),
-  face_off: Object.freeze({
-    id: 'face_off',
-    name: 'FACE OFF',
-    shortName: 'FACE OFF',
-    description: 'Open central river crossing with flanking hills for fast direct engagements.',
-    defaultClicks: 100,
-    counts: Object.freeze({ grunt: 18, rider: 8, boomer: 4, spy: 2, comcen: 1 }),
-    drones: 3,
-    missiles: 12,
-  }),
-  sluggers: Object.freeze({
-    id: 'sluggers',
-    name: 'SLUGGERS',
-    shortName: 'SLUGGERS',
-    description: 'Twin high ridges and heavy artillery divisions locked in an attrition duel.',
-    defaultClicks: 100,
-    counts: Object.freeze({ grunt: 22, rider: 4, boomer: 8, spy: 2, comcen: 1 }),
-    drones: 3,
-    missiles: 15,
-  }),
-  full_war: Object.freeze({
-    id: 'full_war',
-    name: 'STANDARD FULL WAR',
-    shortName: 'FULL WAR',
-    description: 'Maximum 50-unit force per side: 28 Grunts, 12 Riders, 6 Boomers, 3 Spies, ComCen 49.',
-    defaultClicks: 300,
-    counts: Object.freeze({ grunt: 28, rider: 12, boomer: 6, spy: 3, comcen: 1 }),
-    drones: 5,
-    missiles: 20,
-  }),
-  defender: Object.freeze({
-    id: 'defender',
-    name: 'DEFENDER',
-    shortName: 'DEFENDER',
-    description: 'Winding riverfront backed by ridge strongholds built for dug-in defense.',
-    defaultClicks: 180,
-    counts: Object.freeze({ grunt: 20, rider: 8, boomer: 6, spy: 2, comcen: 1 }),
-    drones: 4,
-    missiles: 16,
-  }),
+  scrimmage: scenarioSpec(
+    {
+      id: 'scrimmage',
+      name: 'STANDARD SCRIMMAGE',
+      shortName: 'SCRIMMAGE',
+      description: 'Starter skirmish: 5 Grunts, 5 Riders, and a ComCen per side with no drones or missiles.',
+      defaultClicks: 63,
+    },
+    sideSpec({ grunt: 5, rider: 5 }, 0, 0),
+  ),
+  qb_sneak: scenarioSpec(
+    {
+      id: 'qb_sneak',
+      name: 'QB SNEAK',
+      shortName: 'QB SNEAK',
+      description: 'Lopsided ComCen run: Blue sneaks 3 Riders against a 5 Grunt, 5 Rider line. Only Red scores territory.',
+      defaultClicks: 63,
+    },
+    sideSpec({ rider: 3 }, 0, 8, 0),
+    sideSpec({ grunt: 5, rider: 5 }, 0, 8, 1),
+  ),
+  the_bomb: scenarioSpec(
+    {
+      id: 'the_bomb',
+      name: 'THE BOMB',
+      shortName: 'THE BOMB',
+      description: 'Missile training duel: ComCen versus ComCen only, 4 drones and 12 missiles each.',
+      defaultClicks: 31,
+    },
+    sideSpec({}, 4, 12),
+  ),
+  face_off: scenarioSpec(
+    {
+      id: 'face_off',
+      name: 'FACE OFF',
+      shortName: 'FACE OFF',
+      description: 'Cavalry clash: 28 Riders and 3 Spies per side across an open river crossing.',
+      defaultClicks: 127,
+    },
+    sideSpec({ rider: 28, spy: 3 }, 3, 12),
+  ),
+  sluggers: scenarioSpec(
+    {
+      id: 'sluggers',
+      name: 'SLUGGERS',
+      shortName: 'SLUGGERS',
+      description: 'Combined-arms slugfest: 12 Grunts, 12 Riders, 4 Boomers, and 3 Spies per side.',
+      defaultClicks: 127,
+    },
+    sideSpec({ grunt: 12, rider: 12, boomer: 4, spy: 3 }, 3, 12),
+  ),
+  full_war: scenarioSpec(
+    {
+      id: 'full_war',
+      name: 'STANDARD FULL WAR',
+      shortName: 'FULL WAR',
+      description: 'Maximum 50-unit force per side: 28 Grunts, 12 Riders, 6 Boomers, 3 Spies, ComCen 49, with Recyclers.',
+      defaultClicks: 254,
+    },
+    sideSpec({ grunt: 28, rider: 12, boomer: 6, spy: 3 }, 5, 20, 1, true),
+  ),
+  defender: scenarioSpec(
+    {
+      id: 'defender',
+      name: 'DEFENDER',
+      shortName: 'DEFENDER',
+      description: 'Full 50-unit armies. Blue attacks with 20 missiles and scores territory; Red defends with 5 drones and a Recycler.',
+      defaultClicks: 254,
+    },
+    sideSpec({ grunt: 28, rider: 12, boomer: 6, spy: 3 }, 2, 20, 1, false),
+    sideSpec({ grunt: 28, rider: 12, boomer: 6, spy: 3 }, 5, 8, 0, true),
+  ),
 });
 
 export const SCENARIO_IDS = Object.freeze(Object.keys(SCENARIOS));
+
+export function getScenarioSide(scenarioId, team = 0) {
+  const sc = SCENARIOS[scenarioId] || SCENARIOS.scrimmage;
+  return sc.sides[team === 1 ? 1 : 0];
+}
+
+// Which teams own a Recycler pad when the RECYCLERS toggle is ON. Scenarios without an original
+// recycler (e.g. SCRIMMAGE) give both sides one when the player forces the toggle ON.
+export function getRecyclerTeams(scenarioId) {
+  const sc = SCENARIOS[scenarioId] || SCENARIOS.scrimmage;
+  if (!sc.recyclersDefault) return [true, true];
+  return [Boolean(sc.sides[0].recycler), Boolean(sc.sides[1].recycler)];
+}
 
 export const UNIT_SPECS = Object.freeze({
   [UNIT_TYPE.GRUNT]: Object.freeze({
@@ -472,11 +527,10 @@ export const DEFAULT_MATCH_CONFIG = Object.freeze({
   terPts: 1,
 });
 
-export function getScenarioRoster(scenarioId) {
-  const sc = SCENARIOS[scenarioId] || SCENARIOS.scrimmage;
-  const c = sc.counts;
-  const totalNonComcen = c.grunt + c.rider + c.boomer + c.spy;
-  const comcenNum = totalNonComcen === 49 ? 49 : totalNonComcen;
+export function getScenarioRoster(scenarioId, team = 0) {
+  const c = getScenarioSide(scenarioId, team).counts;
+  // The original always seats the ComCen in unit slot 49, so it reads COMCEN 49 in every scenario.
+  const comcenNum = 49;
   return [
     { type: UNIT_TYPE.GRUNT, count: c.grunt, startNum: 0 },
     { type: UNIT_TYPE.RIDER, count: c.rider, startNum: c.grunt },

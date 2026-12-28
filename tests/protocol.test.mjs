@@ -90,7 +90,7 @@ describe('protocol validation and sanitization', () => {
     assert.equal(mapIdToSeed(42), null);
   });
 
-  it('validates all 6 scenarios and match config flags with prototype-pollution stripping', () => {
+  it('validates all 7 scenarios and match config flags with prototype-pollution stripping', () => {
     for (const scenario of SCENARIO_IDS) {
       const cfg = validateMatchConfig({ scenario, clicks: 60, seed: 7 });
       assert.deepEqual(cfg, {
@@ -138,6 +138,10 @@ describe('protocol validation and sanitization', () => {
 
     assert.equal(validateMatchConfig({ scenario: 'blitz', clicks: 60, seed: 1 }), null);
     assert.equal(validateMatchConfig({ scenario: 'scrimmage', clicks: 55, seed: 1 }), null);
+    // Classic lengths are accepted alongside legacy lengths.
+    for (const clicks of [31, 63, 127, 254, 40, 60, 100, 180, 300]) {
+      assert.equal(validateMatchConfig({ scenario: 'the_bomb', clicks, seed: 1 }).clicks, clicks);
+    }
     assert.equal(validateMatchConfig({ scenario: 'scrimmage', clicks: 60, seed: -1 }), null);
 
     const rawEnv = JSON.parse(

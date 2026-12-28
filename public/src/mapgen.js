@@ -11,6 +11,7 @@ import {
   TERRAIN,
   TERRAIN_MODS,
   UNIT_TYPE,
+  getRecyclerTeams,
   getScenarioRoster,
 } from './constants.js';
 
@@ -55,7 +56,7 @@ const RIDER_2X2_SLOTS = Object.freeze([
   Object.freeze([0.85, 2.2]),
 ]);
 
-const FOUR_BRIDGE_SCENARIOS = new Set(['scrimmage', 'full_war', 'face_off']);
+const FOUR_BRIDGE_SCENARIOS = new Set(['scrimmage', 'the_bomb', 'full_war', 'face_off']);
 
 export function createRng(seed) {
   let state = (seed >>> 0);
@@ -363,8 +364,9 @@ function clearComCenPads(tiles) {
   }
 }
 
-function placeRecyclers(tiles, rng) {
-  // Place 1 symmetric recycler per team in rear clear ground away from ComCen (x=24, y=43).
+function placeRecyclers(tiles, rng, teams = [true, true]) {
+  // Clear 1 symmetric rear pad per team away from ComCen (x=24, y=43), then mark a RECYCLER tile
+  // only for the teams that own one (DEFENDER gives the pad to side B alone).
   const rx = rng() < 0.5 ? randInt(rng, 14, 19) : randInt(rng, 28, 33);
   const ry = 42;
   for (let dy = -1; dy <= 1; dy += 1) {
@@ -372,11 +374,17 @@ function placeRecyclers(tiles, rng) {
       setSym(tiles, rx + dx, ry + dy, TERRAIN.CLEAR);
     }
   }
-  setSym(tiles, rx, ry, TERRAIN.RECYCLER);
-  return [
+  const pads = [
     { x: rx, y: ry, team: 0 },
     { x: GRID_W - 1 - rx, y: GRID_H - 1 - ry, team: 1 },
   ];
+  const out = [];
+  for (const pad of pads) {
+    if (!teams[pad.team]) continue;
+    tiles[pad.y * GRID_W + pad.x] = TERRAIN.RECYCLER;
+    out.push(pad);
+  }
+  return out;
 }
 
 function splitThreeSymmetric(total) {
@@ -422,10 +430,11 @@ function placeSouthSafe(map, x, y) {
   return { x: px, y: py };
 }
 
-// Build authentic Team 0 Able-Baker combined-arms spawn coordinates in getScenarioRoster() order.
-// Team 1 mirrors these 180 degrees via (GRID_W - x, GRID_H - y).
-export function buildTeam0SpawnLayout(scenarioId, map = null) {
-  const roster = getScenarioRoster(scenarioId);
+// Build authentic Able-Baker combined-arms spawn coordinates for one team's roster, in
+// getScenarioRoster() order and south-side (Team 0) orientation. The simulation rotates Team 1's
+// layout 180 degrees via (GRID_W - x, GRID_H - y).
+export function buildTeam0SpawnLayout(scenarioId, map = null, team = 0) {
+  const roster = getScenarioRoster(scenarioId, team);
   const counts = {};
   const starts = {};
   for (let i = 0; i < roster.length; i += 1) {
@@ -467,9 +476,22 @@ export function buildTeam0SpawnLayout(scenarioId, map = null) {
     layout.push({ type: UNIT_TYPE.GRUNT, num: gNum++, x: pos.x, y: pos.y, group: WEDGE_GROUPS[1] });
   }
 
-  // 2. Riders: 2x2 squads in BAKER, CHARLIE, FOX behind/flanking the wedges.
-  const squadR = splitThreeSymmetric(rCount);
+  // 2. Riders: 2x2 squads in BAKER, CHARLIE, FOX behind/flanking the wedges (4 each). Big cavalry
+  // forces (FACE OFF's 28 Riders) overflow into the open chevron slots of the Grunt wedges.
+  const wedgeFree = wedgeG.map((g) => (reserveGrunts > 0 ? 0 : CHEVRON_SLOTS.length - g));
+  const overflowWanted = splitThreeSymmetric(Math.max(0, rCount - 12));
+  const wedgeR = overflowWanted.map((n, w) => Math.min(n, wedgeFree[w]));
+  const squadR = splitThreeSymmetric(rCount - wedgeR[0] - wedgeR[1] - wedgeR[2]);
   let rNum = starts[UNIT_TYPE.RIDER];
+  for (let w = 0; w < 3; w += 1) {
+    const apex = WEDGE_APEXES[w];
+    const group = WEDGE_GROUPS[w];
+    for (let k = 0; k < wedgeR[w]; k += 1) {
+      const [ox, oy] = CHEVRON_SLOTS[wedgeG[w] + k];
+      const pos = placeSouthSafe(map, apex.x + ox, apex.y + oy);
+      layout.push({ type: UNIT_TYPE.RIDER, num: rNum++, x: pos.x, y: pos.y, group });
+    }
+  }
   for (let s = 0; s < 3; s += 1) {
     const center = RIDER_CENTERS[s];
     const group = RIDER_GROUPS[s];
@@ -536,7 +558,7 @@ export function generateMap(scenarioId, seed, options = {}) {
   const hillField = new Float32Array(TOTAL_TILES);
   const woodsField = new Float32Array(TOTAL_TILES);
 
-  if (scenario === 'scrimmage') {
+  if (scenario === 'scrimmage' || scenario === 'the_bomb') {
     // Balanced terraced hills and scattered woods patches.
     addSymmetricBlob(hillField, randRange(rng, 6, 12), randRange(rng, 29, 34), 4.8, 3.4, 1.0, warpNoise);
     addSymmetricBlob(hillField, randRange(rng, 35, 41), randRange(rng, 28, 33), 4.8, 3.4, 0.95, warpNoise);
@@ -689,7 +711,7 @@ export function generateMap(scenarioId, seed, options = {}) {
   });
 
   clearComCenPads(tiles);
-  const recyclers = recyclersEnabled ? placeRecyclers(tiles, rng) : [];
+  const recyclers = recyclersEnabled ? placeRecyclers(tiles, rng, getRecyclerTeams(scenario)) : [];
   enforceTerracedHills(tiles);
 
   // Defensive connectivity guarantee across the midfield river when bridges are enabled.

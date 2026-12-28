@@ -120,8 +120,8 @@ describe('mapgen', () => {
     assert.notEqual(tileAt(map, 24, 43), TERRAIN.RIVER);
   });
 
-  it('all 6 scenarios are 180-degree rotationally symmetric with terraced hills and distinct themes', () => {
-    assert.equal(SCENARIO_IDS.length, 6);
+  it('all 7 scenarios are 180-degree rotationally symmetric with terraced hills and distinct themes', () => {
+    assert.equal(SCENARIO_IDS.length, 7);
     let qbWoods = 0;
     let faceOffClear = 0;
     for (const scenario of SCENARIO_IDS) {
@@ -168,7 +168,7 @@ describe('mapgen', () => {
   });
 
   it('honors bridges toggle (0 bridges when false, 2-tile-wide connected bridges when true)', () => {
-    const fourBridge = new Set(['scrimmage', 'full_war', 'face_off']);
+    const fourBridge = new Set(['scrimmage', 'the_bomb', 'full_war', 'face_off']);
     for (const scenario of SCENARIO_IDS) {
       for (const seed of [1, 99, 1337]) {
         const off = generateMap(scenario, seed, { bridges: false });
@@ -325,7 +325,7 @@ describe('simulation', () => {
 
   it('fords rivers slowly when bridges=false, routes over bridges when bridges=true, and applies comSpeed', () => {
     // 1. Fording slow-down with bridges=false.
-    const fordSim = createSimulation({ scenario: 'face_off', clicks: 60, seed: 303, bridges: false });
+    const fordSim = createSimulation({ scenario: 'sluggers', clicks: 60, seed: 303, bridges: false });
     const { t0 } = parkAll(fordSim);
     const rider = t0.find((u) => u.type === UNIT_TYPE.RIDER);
     // Find a river tile at column 20..28 with clear ground directly south.
@@ -378,8 +378,8 @@ describe('simulation', () => {
     assert.equal(crossed, true, 'Expected rider to cross river via bridge');
 
     // 3. comSpeed=3 moves faster than comSpeed=1.
-    const sSlow = createSimulation({ scenario: 'face_off', clicks: 60, seed: 11, comSpeed: 1 });
-    const sFast = createSimulation({ scenario: 'face_off', clicks: 60, seed: 11, comSpeed: 3 });
+    const sSlow = createSimulation({ scenario: 'sluggers', clicks: 60, seed: 11, comSpeed: 1 });
+    const sFast = createSimulation({ scenario: 'sluggers', clicks: 60, seed: 11, comSpeed: 3 });
     const uSlow = parkAll(sSlow).t0.find((u) => u.type === UNIT_TYPE.GRUNT);
     const uFast = parkAll(sFast).t0.find((u) => u.type === UNIT_TYPE.GRUNT);
     sSlow.applyCommand(0, { type: CMD.SETUP_MOVE, unitIds: [uSlow.id], x: 24, y: 38 });
@@ -396,7 +396,7 @@ describe('simulation', () => {
   });
 
   it('respawns killed units when recyclers=true and pauses when enemy occupies the pad', () => {
-    const sim = createSimulation({ scenario: 'qb_sneak', clicks: 60, seed: 71, recyclers: true });
+    const sim = createSimulation({ scenario: 'sluggers', clicks: 63, seed: 73, recyclers: true });
     const { t0, t1 } = parkAll(sim);
     const rec1 = sim.map.recyclers.find((r) => r.team === 1);
     const victim = t1.find((u) => u.type === UNIT_TYPE.RIDER);
@@ -466,7 +466,7 @@ describe('simulation', () => {
   });
 
   it('enforces Spy-only Spy spotting, SPY SPOTTED! alert, and SPOTTED ENEMY COMCEN! notice', () => {
-    const sim = createSimulation({ scenario: 'face_off', clicks: 60, seed: 14 });
+    const sim = createSimulation({ scenario: 'sluggers', clicks: 60, seed: 14 });
     const { t0, t1 } = parkAll(sim);
     const grunt0 = t0.find((u) => u.type === UNIT_TYPE.GRUNT);
     const spy0 = t0.find((u) => u.type === UNIT_TYPE.SPY);
@@ -505,7 +505,7 @@ describe('simulation', () => {
     assert.equal(spottedAdj, true, 'Grunt should spot Spy within adjacent radius');
 
     // Fresh sim: friendly Spy spots enemy Spy at long range -> SPY SPOTTED! to owner, and spots ComCen.
-    const sim2 = createSimulation({ scenario: 'face_off', clicks: 60, seed: 14 });
+    const sim2 = createSimulation({ scenario: 'sluggers', clicks: 60, seed: 14 });
     const p2 = parkAll(sim2);
     const s0 = p2.t0.find((u) => u.type === UNIT_TYPE.SPY);
     const s1 = p2.t1.find((u) => u.type === UNIT_TYPE.SPY);
@@ -526,7 +526,7 @@ describe('simulation', () => {
   });
 
   it('implements dig_in instant setup, play enter/exit delays, and 0.62 damage multiplier', () => {
-    const sim = createSimulation({ scenario: 'face_off', clicks: 60, seed: 8 });
+    const sim = createSimulation({ scenario: 'sluggers', clicks: 60, seed: 8 });
     const { t0, t1 } = parkAll(sim);
     const gNormal = t0.find((u) => u.type === UNIT_TYPE.GRUNT && u.group === 'ALPHA');
     const gDug = t0.find((u) => u.type === UNIT_TYPE.GRUNT && u.group === 'EASY');
@@ -568,7 +568,7 @@ describe('simulation', () => {
   });
 
   it('implements blitz speed boost, damage boost, and energy drain floor', () => {
-    const sim = createSimulation({ scenario: 'face_off', clicks: 60, seed: 22 });
+    const sim = createSimulation({ scenario: 'sluggers', clicks: 60, seed: 22 });
     const { t0, t1 } = parkAll(sim);
     const rBlitz = t0.find((u) => u.type === UNIT_TYPE.RIDER && u.group === 'BAKER');
     const rNorm = t0.find((u) => u.type === UNIT_TYPE.RIDER && u.group === 'FOX');
@@ -605,7 +605,7 @@ describe('simulation', () => {
   });
 
   it('implements cloak stealth, blindness, silence, uncloak delay, and blurry radar blip', () => {
-    const sim = createSimulation({ scenario: 'face_off', clicks: 60, seed: 33 });
+    const sim = createSimulation({ scenario: 'sluggers', clicks: 60, seed: 33 });
     const { t0, t1 } = parkAll(sim);
     const g0 = t0.find((u) => u.type === UNIT_TYPE.GRUNT && u.group === 'ALPHA');
     const g1 = t1.find((u) => u.type === UNIT_TYPE.GRUNT && u.group === 'ALPHA');
@@ -638,7 +638,7 @@ describe('simulation', () => {
   });
 
   it('tracks formation offsets, sweep_left/right/reverse/custom rotations, and directUnit preservation', () => {
-    const sim = createSimulation({ scenario: 'face_off', clicks: 60, seed: 44 });
+    const sim = createSimulation({ scenario: 'sluggers', clicks: 60, seed: 44 });
     const alpha = getUnits(sim, 0).filter((u) => u.group === 'ALPHA');
     // Pick the front-most apex grunt.
     const apex = alpha.reduce((best, u) => (u.y < best.y ? u : best), alpha[0]);
@@ -723,7 +723,7 @@ describe('simulation', () => {
   });
 
   it('heals stationary units via passive resting repair (faster when dug in) without auto-healing ComCen', () => {
-    const sim = createSimulation({ scenario: 'face_off', clicks: 60, seed: 61 });
+    const sim = createSimulation({ scenario: 'sluggers', clicks: 60, seed: 61 });
     const { t0, t1 } = parkAll(sim);
     const gNorm = t0.find((u) => u.type === UNIT_TYPE.GRUNT && u.group === 'ALPHA');
     const gDug = t0.find((u) => u.type === UNIT_TYPE.GRUNT && u.group === 'EASY');
@@ -767,7 +767,7 @@ describe('simulation', () => {
   });
 
   it('reveals ComCen for 10s on missile launch, supports manual drone EMP strike, and REPAIR_PULSE', () => {
-    const sim = createSimulation({ scenario: 'face_off', clicks: 60, seed: 77 });
+    const sim = createSimulation({ scenario: 'sluggers', clicks: 60, seed: 77 });
     const { t0, t1 } = parkAll(sim);
     const cc0 = t0.find((u) => u.type === UNIT_TYPE.COMCEN);
     const cc1 = t1.find((u) => u.type === UNIT_TYPE.COMCEN);
@@ -878,7 +878,7 @@ describe('simulation', () => {
 
   it('drains drone fuel to DRONE FUEL EMPTY and intercepts drones mid-air with radar missiles', () => {
     // 1. Fuel exhaustion.
-    const fsim = createSimulation({ scenario: 'face_off', clicks: 60, seed: 5 });
+    const fsim = createSimulation({ scenario: 'sluggers', clicks: 60, seed: 5 });
     parkAll(fsim);
     startMatch(fsim);
     fsim.applyCommand(0, { type: CMD.LAUNCH_DRONE, angle: 0 });
@@ -889,7 +889,7 @@ describe('simulation', () => {
     assert.ok(fsim.getSnapshot(0, { consumeEvents: true }).notices.includes('DRONE FUEL EMPTY'));
 
     // 2. Mid-air intercept.
-    const isim = createSimulation({ scenario: 'face_off', clicks: 60, seed: 6 });
+    const isim = createSimulation({ scenario: 'sluggers', clicks: 60, seed: 6 });
     const { t0, t1 } = parkAll(isim);
     const cc0 = t0.find((u) => u.type === UNIT_TYPE.COMCEN);
     const cc1 = t1.find((u) => u.type === UNIT_TYPE.COMCEN);
@@ -912,7 +912,7 @@ describe('simulation', () => {
   });
 
   it('scales yard-line scores by terPts, triggers LAST QTR WARNING!, and enforces 500-pt knockout floor', () => {
-    const sim = createSimulation({ scenario: 'face_off', clicks: 40, seed: 19, terPts: 2 });
+    const sim = createSimulation({ scenario: 'sluggers', clicks: 40, seed: 19, terPts: 2 });
     const { t0 } = parkAll(sim);
     const rider = t0.find((u) => u.type === UNIT_TYPE.RIDER);
     sim.applyCommand(0, { type: CMD.SETUP_MOVE, unitIds: [rider.id], x: 22, y: 26 });
@@ -935,7 +935,7 @@ describe('simulation', () => {
     assert.equal(sim.endReason, END_REASONS.TIME_EXPIRED);
 
     // Knockout floor = 500 on ComCen destruction.
-    const ksim = createSimulation({ scenario: 'face_off', clicks: 60, seed: 23 });
+    const ksim = createSimulation({ scenario: 'sluggers', clicks: 60, seed: 23 });
     const kt = parkAll(ksim);
     const cc1 = kt.t1.find((u) => u.type === UNIT_TYPE.COMCEN);
     const grunts = kt.t0.filter((u) => u.type === UNIT_TYPE.GRUNT).slice(0, 10);
@@ -956,7 +956,7 @@ describe('simulation', () => {
   });
 
   it('enforces Boomer splash/vsBoomer reduction, ComCen armor, rate limits, and HILL2 LOS blocking', () => {
-    const sim = createSimulation({ scenario: 'face_off', clicks: 60, seed: 88 });
+    const sim = createSimulation({ scenario: 'sluggers', clicks: 60, seed: 88 });
     const { t0, t1 } = parkAll(sim);
     const boomer = t0.find((u) => u.type === UNIT_TYPE.BOOMER);
     const spy = t0.find((u) => u.type === UNIT_TYPE.SPY);
@@ -974,7 +974,7 @@ describe('simulation', () => {
     assert.ok(bDmg > 0 && bDmg < gDmg * 0.6);
 
     // ComCen armor scaling (0.42x on standard Grunt pulse).
-    const csim = createSimulation({ scenario: 'face_off', clicks: 60, seed: 4 });
+    const csim = createSimulation({ scenario: 'sluggers', clicks: 60, seed: 4 });
     const ct = parkAll(csim);
     const cg = ct.t0.find((u) => u.type === UNIT_TYPE.GRUNT);
     const ccc = ct.t1.find((u) => u.type === UNIT_TYPE.COMCEN);
@@ -1026,7 +1026,7 @@ describe('simulation', () => {
 
     // Rate limiting.
     let okCount = 0;
-    const rsim = createSimulation({ scenario: 'face_off', clicks: 60, seed: 9 });
+    const rsim = createSimulation({ scenario: 'sluggers', clicks: 60, seed: 9 });
     const g0 = getUnits(rsim, 0, UNIT_TYPE.GRUNT)[0];
     for (let i = 0; i < LIMITS.CMD_RATE_PER_SEC + 10; i += 1) {
       if (rsim.applyCommand(0, { type: CMD.ASSIGN_GROUP, unitIds: [g0.id], group: i % 2 === 0 ? 'ALPHA' : 'BAKER' })) {
@@ -1064,7 +1064,7 @@ describe('simulation', () => {
     assert.equal(validated.error, undefined);
     assert.ok(validated.film.frames.length >= 20);
     // AI fires anti-drone missile when drone enters radar, and repairs stunned ComCen via REPAIR_PULSE.
-    const aiSim = createSimulation({ scenario: 'face_off', clicks: 60, seed: 77 }, {
+    const aiSim = createSimulation({ scenario: 'sluggers', clicks: 60, seed: 77 }, {
       aiTeam: 1,
       aiDifficulty: 'hard',
     });
@@ -1082,7 +1082,7 @@ describe('simulation', () => {
     assert.ok(aiSim.getSnapshot(1).comcen.missiles < mslBefore, 'Hard AI should fire anti-drone missile');
     // Second sim: sneak a drone in between AI decision ticks (easy interval=28) so it definitely stuns,
     // and verify the AI automatically unstuns its ComCen via REPAIR_PULSE.
-    const aiSim2 = createSimulation({ scenario: 'face_off', clicks: 60, seed: 77 }, {
+    const aiSim2 = createSimulation({ scenario: 'sluggers', clicks: 60, seed: 77 }, {
       aiTeam: 1,
       aiDifficulty: 'easy',
     });
@@ -1098,5 +1098,86 @@ describe('simulation', () => {
     assert.equal(aiSim2.getSnapshot(1).comcen.stunned, true);
     stepN(aiSim2, 160); // 6 pulses * 18 ticks = 108 ticks max
     assert.equal(aiSim2.getSnapshot(1).comcen.stunned, false, 'AI should unstun its ComCen via REPAIR_PULSE');
+  });
+
+  it('matches the classic scenario tables (rosters, ordnance, clocks, per-side rules)', () => {
+    // [grunt, rider, boomer, spy, drones, missiles, terPts, recycler] per side, plus default clicks.
+    const CLASSIC = {
+      scrimmage: { clicks: 63, sides: [[5, 5, 0, 0, 0, 0, 1, false], [5, 5, 0, 0, 0, 0, 1, false]] },
+      qb_sneak: { clicks: 63, sides: [[0, 3, 0, 0, 0, 8, 0, false], [5, 5, 0, 0, 0, 8, 1, false]] },
+      the_bomb: { clicks: 31, sides: [[0, 0, 0, 0, 4, 12, 1, false], [0, 0, 0, 0, 4, 12, 1, false]] },
+      face_off: { clicks: 127, sides: [[0, 28, 0, 3, 3, 12, 1, false], [0, 28, 0, 3, 3, 12, 1, false]] },
+      sluggers: { clicks: 127, sides: [[12, 12, 4, 3, 3, 12, 1, false], [12, 12, 4, 3, 3, 12, 1, false]] },
+      full_war: { clicks: 254, sides: [[28, 12, 6, 3, 5, 20, 1, true], [28, 12, 6, 3, 5, 20, 1, true]] },
+      defender: { clicks: 254, sides: [[28, 12, 6, 3, 2, 20, 1, false], [28, 12, 6, 3, 5, 8, 0, true]] },
+    };
+    assert.deepEqual([...SCENARIO_IDS], Object.keys(CLASSIC));
+    assert.equal(SCENARIOS.the_bomb.name, 'THE BOMB');
+    for (const id of SCENARIO_IDS) {
+      const sc = SCENARIOS[id];
+      assert.equal(sc.defaultClicks, CLASSIC[id].clicks, `${id} clicks`);
+      const sim = createSimulation({ scenario: id, clicks: sc.defaultClicks, seed: 31 });
+      for (const team of [0, 1]) {
+        const [g, r, b, s, drones, missiles, terPts, recycler] = CLASSIC[id].sides[team];
+        const side = sc.sides[team];
+        assert.deepEqual(side.counts, { grunt: g, rider: r, boomer: b, spy: s, comcen: 1 }, `${id} side ${team} roster`);
+        assert.equal(side.terPts, terPts, `${id} side ${team} terPts`);
+        assert.equal(side.recycler, recycler, `${id} side ${team} recycler`);
+        const units = getUnits(sim, team);
+        assert.equal(units.filter((u) => u.type === UNIT_TYPE.GRUNT).length, g, `${id} side ${team} grunts`);
+        assert.equal(units.filter((u) => u.type === UNIT_TYPE.RIDER).length, r, `${id} side ${team} riders`);
+        assert.equal(units.filter((u) => u.type === UNIT_TYPE.BOOMER).length, b, `${id} side ${team} boomers`);
+        assert.equal(units.filter((u) => u.type === UNIT_TYPE.SPY).length, s, `${id} side ${team} spies`);
+        const cc = units.find((u) => u.type === UNIT_TYPE.COMCEN);
+        assert.equal(cc.num, 49, `${id} side ${team} ComCen slot`);
+        const snapCc = sim.getSnapshot(team).comcen;
+        assert.equal(snapCc.drones, drones, `${id} side ${team} drones`);
+        assert.equal(snapCc.missiles, missiles, `${id} side ${team} missiles`);
+      }
+      assert.equal(sc.recyclersDefault, CLASSIC[id].sides.some((x) => x[7]), `${id} recycler default`);
+    }
+  });
+
+  it('applies per-side TER PTS and Recycler ownership for QB SNEAK and DEFENDER', () => {
+    // QB SNEAK: side A (Team 0) never scores territory; side B does.
+    const qb = createSimulation({ scenario: 'qb_sneak', clicks: 63, seed: 19 });
+    const q = parkAll(qb);
+    const qbRider = q.t0.find((u) => u.type === UNIT_TYPE.RIDER);
+    const qbGrunt = q.t1.find((u) => u.type === UNIT_TYPE.GRUNT);
+    qb.applyCommand(0, { type: CMD.SETUP_MOVE, unitIds: [qbRider.id], x: 10, y: 26 });
+    qb.applyCommand(1, { type: CMD.SETUP_MOVE, unitIds: [qbGrunt.id], x: 38, y: 22 });
+    startMatch(qb);
+    qb.applyCommand(0, { type: CMD.ORDER, unitIds: [qbRider.id], action: ACTIONS.MOVE, x: 10, y: 21 });
+    qb.applyCommand(1, { type: CMD.ORDER, unitIds: [qbGrunt.id], action: ACTIONS.MOVE, x: 38, y: 27 });
+    stepN(qb, 160);
+    assert.equal(qb.scores[0], 0, 'QB SNEAK side A must not earn territory points');
+    assert.equal(qb.scores[1], SCORING.MIDLINE_UNIT, 'QB SNEAK side B earns midline points');
+
+    // DEFENDER with RECYCLERS ON: only side B (Team 1) owns a pad.
+    const def = createSimulation({ scenario: 'defender', clicks: 254, seed: 7, recyclers: true });
+    assert.deepEqual(def.map.recyclers.map((r) => r.team), [1]);
+    const pad0 = { x: GRID_W - 1 - def.map.recyclers[0].x, y: GRID_H - 1 - def.map.recyclers[0].y };
+    assert.notEqual(tileAt(def.map, pad0.x, pad0.y), TERRAIN.RECYCLER);
+    const stats = def.getSnapshot(0, { full: true }).stats;
+    assert.equal(stats[0].recycler, 'none');
+    assert.equal(stats[1].recycler, 'active');
+
+    // RECYCLERS ON for a scenario without original pads gives both sides one.
+    assert.deepEqual(generateMap('scrimmage', 7, { recyclers: true }).recyclers.map((r) => r.team), [0, 1]);
+  });
+
+  it('runs THE BOMB as a ComCen-only missile duel that the Trainer AI handles', () => {
+    const sim = createSimulation({ scenario: 'the_bomb', clicks: 31, seed: 12 }, { aiTeam: 1, aiDifficulty: 'hard' });
+    for (const team of [0, 1]) {
+      const units = getUnits(sim, team);
+      assert.equal(units.length, 1);
+      assert.equal(units[0].type, UNIT_TYPE.COMCEN);
+    }
+    stepN(sim, 25);
+    sim.applyCommand(0, { type: CMD.SETUP_READY, ready: true });
+    assert.equal(sim.phase, PHASES.PLAYING);
+    stepN(sim, 400);
+    assert.ok(validateSnapshot(sim.getSnapshot(0)));
+    assert.equal(validateFilm(sim.getGameFilm()).error, undefined);
   });
 });

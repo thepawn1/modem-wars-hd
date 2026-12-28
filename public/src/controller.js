@@ -266,7 +266,7 @@ function populateClicksSelect(selectEl) {
     const c = ALLOWED_CLICKS[i];
     const opt = document.createElement('option');
     opt.value = String(c);
-    opt.textContent = `${c} CLICKS (${Math.round(c / 10)}M)`;
+    opt.textContent = `${c} CLICKS (${(c / 10).toFixed(1)}M)`;
     opts.push(opt);
   }
   selectEl.replaceChildren(...opts);
@@ -706,7 +706,7 @@ export function createController(dom) {
       ? Number(dom.stageTerpts.value)
       : DEFAULT_MATCH_CONFIG.terPts;
     const bridges = Boolean(dom.stageBridges.checked);
-    const recyclers = Boolean(dom.stageRecyclers.checked);
+    const recyclers = scenarioChanged && sc ? Boolean(sc.recyclersDefault) : Boolean(dom.stageRecyclers.checked);
     const parsedSeed = mapIdToSeed(dom.stageMapid.value);
     const seed = parsedSeed !== null ? (parsedSeed & 0x01FFFFFF) >>> 0 : lobbyConfig.seed;
     return validateMatchConfig({ scenario, clicks, seed, bridges, recyclers, comSpeed, terPts })
@@ -1278,7 +1278,9 @@ export function createController(dom) {
     teardownSession();
     const callsign = readCallsignInput(dom.soloCallsign);
     const scenario = SCENARIOS[dom.soloScenario.value] ? dom.soloScenario.value : 'scrimmage';
-    const clicks = ALLOWED_CLICKS.includes(Number(dom.soloClicks.value)) ? Number(dom.soloClicks.value) : 60;
+    const clicks = ALLOWED_CLICKS.includes(Number(dom.soloClicks.value))
+      ? Number(dom.soloClicks.value)
+      : (SCENARIOS[scenario] ? SCENARIOS[scenario].defaultClicks : DEFAULT_MATCH_CONFIG.clicks);
     const difficulty = validateDifficulty(dom.soloDifficulty.value);
     const comSpeed = ALLOWED_COMSPEED.includes(Number(dom.soloComspeed.value)) ? Number(dom.soloComspeed.value) : 1;
     const terPts = ALLOWED_TERPTS.includes(Number(dom.soloTerpts.value)) ? Number(dom.soloTerpts.value) : 1;
@@ -3370,6 +3372,7 @@ export function createController(dom) {
       if (sc) {
         dom.soloScenarioDesc.textContent = sc.description;
         dom.soloClicks.value = String(sc.defaultClicks);
+        dom.soloRecyclers.checked = Boolean(sc.recyclersDefault);
       } else {
         dom.soloScenarioDesc.textContent = '';
       }
@@ -3650,6 +3653,7 @@ export function createController(dom) {
     const defaultSc = SCENARIOS[DEFAULT_MATCH_CONFIG.scenario];
     dom.soloScenario.value = defaultSc.id;
     dom.soloClicks.value = String(defaultSc.defaultClicks);
+    dom.soloRecyclers.checked = Boolean(defaultSc.recyclersDefault);
     dom.soloScenarioDesc.textContent = defaultSc.description;
     dom.soloMapid.value = seedToMapId(soloSeed);
     dom.lobbyScenario.value = defaultSc.id;

@@ -25,7 +25,6 @@ import {
   RECYCLER_RULES,
   RIVER_FORD_DMG_TAKEN,
   RIVER_FORD_SPEED,
-  SCENARIOS,
   SCORING,
   SECONDS_PER_CLICK,
   STANCE,
@@ -36,6 +35,7 @@ import {
   TICK_RATE,
   UNIT_SPECS,
   UNIT_TYPE,
+  getScenarioSide,
 } from './constants.js';
 import {
   clamp,
@@ -1088,8 +1088,9 @@ export function createSimulation(initialConfig, initialOptions = {}) {
   }
 
   function spawnTeams() {
-    const layout = buildTeam0SpawnLayout(simConfig.scenario, map);
     for (let team = 0; team <= 1; team += 1) {
+      // Rosters can differ per side (QB SNEAK), so each team gets its own canonical layout.
+      const layout = buildTeam0SpawnLayout(simConfig.scenario, map, team);
       const facing = team === 0 ? -Math.PI / 2 : Math.PI / 2;
       const minY = team === 0 ? LINES.MIDLINE + 1.5 : 1.5;
       const maxY = team === 0 ? GRID_H - 1.5 : LINES.MIDLINE - 1.5;
@@ -1166,7 +1167,7 @@ export function createSimulation(initialConfig, initialOptions = {}) {
         if (Object.hasOwn(deathsByType[target.team], target.type)) {
           deathsByType[target.team][target.type] += 1;
         }
-        if (simConfig.recyclers) {
+        if (teamHasRecycler(target.team)) {
           deadQueue[target.team].push({ type: target.type, num: target.num });
         }
       }
@@ -1298,6 +1299,10 @@ export function createSimulation(initialConfig, initialOptions = {}) {
       if (isFree(px, py)) return { x: px, y: py };
     }
     return snapToPassable(map, base.x, base.y, 1.0, GRID_H - 1.0, false);
+  }
+
+  function teamHasRecycler(team) {
+    return Boolean(simConfig.recyclers && map && map.recyclers.some((r) => r.team === team));
   }
 
   function getNearestRecycler(team, x, y) {
@@ -2662,18 +2667,23 @@ export function createSimulation(initialConfig, initialOptions = {}) {
       }
     }
 
-    // 9. Yard-line scoring (scaled by config.terPts) and ComCen touchdown.
-    const terMult = simConfig.terPts || 1;
+    // 9. Yard-line scoring (scaled by config.terPts and each side's scenario TER PTS) and ComCen touchdown.
+    // A side with scenario terPts 0 (QB SNEAK side A, DEFENDER side B) never earns territory points.
+    const terMultByTeam = [
+      (simConfig.terPts || 1) * getScenarioSide(simConfig.scenario, 0).terPts,
+      (simConfig.terPts || 1) * getScenarioSide(simConfig.scenario, 1).terPts,
+    ];
     for (let i = 0; i < units.length; i += 1) {
       const u = units[i];
       if (!u.alive || u.type === UNIT_TYPE.DRONE) continue;
+      const terMult = terMultByTeam[u.team];
       if (u.team === 0) {
         if (!u.crossedMid && u.y < LINES.MIDLINE) {
           u.crossedMid = true;
           if (u.type === UNIT_TYPE.COMCEN) {
             const pts = SCORING.MIDLINE_COMCEN * terMult;
             scores[0] += pts;
-            pushNotice(
+            if (pts > 0) pushNotice(
               `${simOptions.names[0]} COMCEN CROSSED MIDLINE +${pts}`,
               null,
               'mid_cc_0',
@@ -2682,7 +2692,7 @@ export function createSimulation(initialConfig, initialOptions = {}) {
           } else {
             const pts = SCORING.MIDLINE_UNIT * terMult;
             scores[0] += pts;
-            pushNotice(`MIDLINE CROSSED +${pts}`, 0, 'mid_0', 60);
+            if (pts > 0) pushNotice(`MIDLINE CROSSED +${pts}`, 0, 'mid_0', 60);
           }
         }
         if (!u.crossedDeep && u.y < LINES.P0_DEEP) {
@@ -2693,7 +2703,7 @@ export function createSimulation(initialConfig, initialOptions = {}) {
           }
           const pts = SCORING.DEEP_UNIT * terMult;
           scores[0] += pts;
-          pushNotice(`DEEP LINE CROSSED +${pts}`, 0, 'deep_0', 60);
+          if (pts > 0) pushNotice(`DEEP LINE CROSSED +${pts}`, 0, 'deep_0', 60);
         }
       } else {
         if (!u.crossedMid && u.y > LINES.MIDLINE) {
@@ -2701,7 +2711,7 @@ export function createSimulation(initialConfig, initialOptions = {}) {
           if (u.type === UNIT_TYPE.COMCEN) {
             const pts = SCORING.MIDLINE_COMCEN * terMult;
             scores[1] += pts;
-            pushNotice(
+            if (pts > 0) pushNotice(
               `${simOptions.names[1]} COMCEN CROSSED MIDLINE +${pts}`,
               null,
               'mid_cc_1',
@@ -2710,7 +2720,7 @@ export function createSimulation(initialConfig, initialOptions = {}) {
           } else {
             const pts = SCORING.MIDLINE_UNIT * terMult;
             scores[1] += pts;
-            pushNotice(`MIDLINE CROSSED +${pts}`, 1, 'mid_1', 60);
+            if (pts > 0) pushNotice(`MIDLINE CROSSED +${pts}`, 1, 'mid_1', 60);
           }
         }
         if (!u.crossedDeep && u.y > LINES.P1_DEEP) {
@@ -2721,7 +2731,7 @@ export function createSimulation(initialConfig, initialOptions = {}) {
           }
           const pts = SCORING.DEEP_UNIT * terMult;
           scores[1] += pts;
-          pushNotice(`DEEP LINE CROSSED +${pts}`, 1, 'deep_1', 60);
+          if (pts > 0) pushNotice(`DEEP LINE CROSSED +${pts}`, 1, 'deep_1', 60);
         }
       }
     }
@@ -2826,7 +2836,10 @@ export function createSimulation(initialConfig, initialOptions = {}) {
   }
 
   function buildTeamStats(isFull, viewerTeam) {
-    const sc = SCENARIOS[simConfig.scenario] || SCENARIOS.scrimmage;
+    const sideCounts = [
+      getScenarioSide(simConfig.scenario, 0).counts,
+      getScenarioSide(simConfig.scenario, 1).counts,
+    ];
     const alive = [
       { grunt: 0, rider: 0, boomer: 0, spy: 0 },
       { grunt: 0, rider: 0, boomer: 0, spy: 0 },
@@ -2840,12 +2853,13 @@ export function createSimulation(initialConfig, initialOptions = {}) {
     }
     const out = [];
     for (let t = 0; t <= 1; t += 1) {
-      const useEstimated = !isFull && simConfig.recyclers && t !== viewerTeam;
+      const useEstimated = !isFull && teamHasRecycler(t) && t !== viewerTeam;
+      const c = sideCounts[t];
       out.push({
-        grunt: useEstimated ? Math.max(0, sc.counts.grunt - deathsByType[t].grunt) : alive[t].grunt,
-        rider: useEstimated ? Math.max(0, sc.counts.rider - deathsByType[t].rider) : alive[t].rider,
-        boomer: useEstimated ? Math.max(0, sc.counts.boomer - deathsByType[t].boomer) : alive[t].boomer,
-        spy: useEstimated ? Math.max(0, sc.counts.spy - deathsByType[t].spy) : alive[t].spy,
+        grunt: useEstimated ? Math.max(0, c.grunt - deathsByType[t].grunt) : alive[t].grunt,
+        rider: useEstimated ? Math.max(0, c.rider - deathsByType[t].rider) : alive[t].rider,
+        boomer: useEstimated ? Math.max(0, c.boomer - deathsByType[t].boomer) : alive[t].boomer,
+        spy: useEstimated ? Math.max(0, c.spy - deathsByType[t].spy) : alive[t].spy,
         drones: comcenState[t].drones,
         missiles: comcenState[t].missiles,
         kills: kills[t],
@@ -3057,10 +3071,9 @@ export function createSimulation(initialConfig, initialOptions = {}) {
     nextProjectileId = 1;
     nextDroneNum = [50, 50];
 
-    const sc = SCENARIOS[simConfig.scenario] || SCENARIOS.scrimmage;
-    comcenState = [0, 1].map(() => ({
-      missiles: sc.missiles,
-      drones: sc.drones,
+    comcenState = [0, 1].map((team) => ({
+      missiles: getScenarioSide(simConfig.scenario, team).missiles,
+      drones: getScenarioSide(simConfig.scenario, team).drones,
       stunned: false,
       stunProgress: 0,
       subsystems: { battle: 'ok', radar: 'ok', drone: 'ok' },
@@ -3073,7 +3086,7 @@ export function createSimulation(initialConfig, initialOptions = {}) {
     groupFormations = [new Map(), new Map()];
     deadQueue = [[], []];
     recyclerTimer = [0, 0];
-    recyclerStatus = simConfig.recyclers ? ['active', 'active'] : ['none', 'none'];
+    recyclerStatus = [0, 1].map((t) => (teamHasRecycler(t) ? 'active' : 'none'));
     kills = [0, 0];
     deathsByType = [
       { grunt: 0, rider: 0, boomer: 0, spy: 0 },

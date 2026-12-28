@@ -7,6 +7,7 @@ import {
   ACTION_VALUES,
   AI_DIFFICULTIES,
   ALLOWED_CLICKS,
+  LEGACY_CLICKS,
   ALLOWED_COMSPEED,
   ALLOWED_TERPTS,
   CMD,
@@ -32,7 +33,8 @@ const ACTION_SET = new Set(ACTION_VALUES);
 const STANCE_SET = new Set(STANCE_VALUES);
 const GROUP_SET = new Set(GROUPS);
 const SCENARIO_SET = new Set(SCENARIO_IDS);
-const CLICKS_SET = new Set(ALLOWED_CLICKS);
+// Current classic lengths plus legacy values so older films and configs still load.
+const CLICKS_SET = new Set([...ALLOWED_CLICKS, ...LEGACY_CLICKS]);
 const COMSPEED_SET = new Set(ALLOWED_COMSPEED);
 const TERPTS_SET = new Set(ALLOWED_TERPTS);
 const PHASE_SET = new Set(Object.values(PHASES));

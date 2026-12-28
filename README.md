@@ -1,6 +1,6 @@
 # Modem Wars HD
 
-Modem Wars HD is a high-DPI, zero-dependency browser tribute to the 1988 Ozark Softscape real-time tactics classic *Modem Wars*. It pairs procedural Canvas 2D visuals and Web Audio sound effects with all six classic scenarios, four playable ComCen consoles, Able-Baker battle groups, fog of war, a built-in Trainer AI, Game Film replay recording, and peer-to-peer multiplayer.
+Modem Wars HD is a high-DPI, zero-dependency browser tribute to the 1988 Ozark Softscape real-time tactics classic *Modem Wars*. It pairs procedural Canvas 2D visuals and Web Audio sound effects with all seven classic scenarios, four playable ComCen consoles, Able-Baker battle groups, fog of war, a built-in Trainer AI, Game Film replay recording, and peer-to-peer multiplayer.
 
 ## Screenshots
 
@@ -125,21 +125,22 @@ node --test tests/*.test.mjs
 
 ## Scenarios and Match Options
 
-All six classic symmetric scenarios are included (10 clicks = 1 minute; configurable match length of `40`, `60`, `100`, `180`, or `300` clicks). Enter or share a compact 5-character **`MAP ID`** (or numeric seed) to replay the exact same battlefield.
+All seven classic scenarios are included, with the original rosters, ordnance, match clocks, and per-side rules. Match length is `31`, `63`, `127`, or `254` clicks (10 clicks = 1 minute). Enter or share a compact 5-character **`MAP ID`** (or numeric seed) to replay the exact same battlefield. Blue (Team 0) plays the original side A, Red (Team 1) side B.
 
-| Scenario | Default Length | Force per Side | Drones / Missiles |
-| --- | --- | --- | --- |
-| `STANDARD SCRIMMAGE` | 60 clicks (6 min) | 18 Grunts, 8 Riders, 4 Boomers, 2 Spies, ComCen | 4 / 12 |
-| `QB SNEAK` | 60 clicks (6 min) | 10 Grunts, 8 Riders, 2 Boomers, 3 Spies, ComCen | 5 / 10 |
-| `FACE OFF` | 100 clicks (10 min) | 18 Grunts, 8 Riders, 4 Boomers, 2 Spies, ComCen | 3 / 12 |
-| `SLUGGERS` | 100 clicks (10 min) | 22 Grunts, 4 Riders, 8 Boomers, 2 Spies, ComCen | 3 / 15 |
-| `STANDARD FULL WAR` | 300 clicks (30 min) | 28 Grunts, 12 Riders, 6 Boomers, 3 Spies, ComCen 49 (50 units) | 5 / 20 |
-| `DEFENDER` | 180 clicks (18 min) | 20 Grunts, 8 Riders, 6 Boomers, 2 Spies, ComCen | 4 / 16 |
+| Scenario | Default Length | Force per Side | Drones / Missiles | Special Rules |
+| --- | --- | --- | --- | --- |
+| `STANDARD SCRIMMAGE` | 63 clicks (6.3 min) | 5 Grunts, 5 Riders, ComCen | 0 / 0 | |
+| `QB SNEAK` | 63 clicks (6.3 min) | Blue: 3 Riders, ComCen. Red: 5 Grunts, 5 Riders, ComCen | 0 / 8 | Only Red earns territory points |
+| `THE BOMB` | 31 clicks (3.1 min) | ComCen only | 4 / 12 | Missile and drone training duel |
+| `FACE OFF` | 127 clicks (12.7 min) | 28 Riders, 3 Spies, ComCen | 3 / 12 | |
+| `SLUGGERS` | 127 clicks (12.7 min) | 12 Grunts, 12 Riders, 4 Boomers, 3 Spies, ComCen | 3 / 12 | |
+| `STANDARD FULL WAR` | 254 clicks (25.4 min) | 28 Grunts, 12 Riders, 6 Boomers, 3 Spies, ComCen 49 (50 units) | 5 / 20 | Recyclers on by default |
+| `DEFENDER` | 254 clicks (25.4 min) | 28 Grunts, 12 Riders, 6 Boomers, 3 Spies, ComCen 49 (50 units) | Blue 2 / 20, Red 5 / 8 | Only Blue earns territory points; only Red gets a Recycler (on by default) |
 
 Key match toggles:
 
 - **`BRIDGES` (retro update)**: available in the Main Menu footer and match setup. `OFF` (classic default) generates continuous fordable rivers with slower crossing speed. `ON` makes rivers impassable off-bridge and carves tactical bridge choke points across midfield.
-- **`RECYCLERS`**: `OFF` by default. `ON` places one symmetric rear pad per team that respawns destroyed units on a cooldown timer and pauses whenever an enemy occupies the pad.
+- **`RECYCLERS`**: defaults to each scenario's original setting (`ON` for `FULL WAR` and `DEFENDER`). A rear pad respawns destroyed units on a cooldown timer and pauses whenever an enemy occupies it. `DEFENDER` gives the pad to Red only; forcing `ON` in a scenario without original pads gives both sides one.
 - **`COMSPEED`**: scales match pace across levels `1`, `2`, and `3`.
 - **`TER PTS`**: multiplies yard-line crossing territory points (`1x` or `2x`).
 
