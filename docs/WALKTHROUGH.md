@@ -91,10 +91,10 @@ Switching the palette toggle to `C64 1988` routes rendering through [c64.js](../
 
 ## Verification Summary
 
-- **Unit tests** (`node --test tests/*.test.mjs`): 49/49 passed across 5 suites (`1.67s`).
+- **Unit tests** (`node --test tests/*.test.mjs`): 52/52 passed across 5 suites (`1.89s`).
 - **v2 live browser E2E**:
   - Main menu `BRIDGES: OFF` -> `ON` toggle synced into Solo setup and multiplayer Host staging (`guestSynced: { stagingVis: true, scenario: "full_war", bridges: true }`), and backgrounded-host 2-tab Null-Modem transitioned cleanly to `BATTLE`.
-  - `FULL WAR` defaulted to `300` clicks and matched `STATS` (`28/12/6/3`, `DRONES`, `MISSILES`, `COMSPEED`, `TER PTS`, `RECYCLER NONE`, `MAP ID`).
+  - `FULL WAR` defaulted to `254` clicks with Recyclers enabled (`REC:ON`) and matched `STATS` (`28/12/6/3`, `DRONES` `05`, `MISSILES` `20`, `COMSPEED`, `TER PTS`, `RECYCLER ACTIVE`, `MAP ID`).
   - Verified magenta `GROUP OPTIONS`, `CLOAKING ON` striped pips, `CUSTOM` 35-cell (`7x5`) grid, `SWEEP RIGHT`, Radar missile launch (`20 -> 19`), Drone launch and live thermal fuel drain, and Support `STATS`/`REPAIR`.
   - **Strict 16-color C64 check** (exhaustive pixel scan across all 6 C64 canvases, plus the airborne C64 drone capture): `badColors: {}` (`repair: 5`, `radar: 7`, `drone: 12`, `strategic: 14`, `tactical: 15`, `telemetry: 5`).
   - **Font loading**: `C64Pixel` loaded via HTTP `200` (`font/ttf`, `document.fonts.check('16px C64Pixel') === true`).
